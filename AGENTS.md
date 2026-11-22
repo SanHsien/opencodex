@@ -33,8 +33,6 @@ Bun-native TypeScript with no separate server compile step.
   History: `devlog/_fin/260905_test_modularization_and_windows/`.
 - `gui/` — React + Vite dashboard; packaged output is served from `gui/dist`.
 - `docs-site/` — public docs (Astro + Starlight), deployed to GitHub Pages.
-- `go/` — retired Go native-runtime experiment; kept only where the TypeScript
-  runtime still references it. New work does not go here.
 - `structure/` — maintainer invariants and architecture notes; read before
   changing shared subsystems. [`structure/INDEX.md`](./structure/INDEX.md) is the
   reading order and the source-ownership table, and
@@ -367,23 +365,22 @@ than nudged.
 
 ## CI policy (maintainer decision — do not change)
 
-- Pull requests run **only the fast Ubuntu subset**. By default that is `gates` plus
-  `test changed` (import-graph tests for the diff); the four full Ubuntu shards run on a
-  pull request only with the `ci:full` label or a CI/harness/toolchain/dependency change.
-  Merged pull requests are verified in batches by a manual `dev` dispatch
-  (`MAINTAINERS.md`, "Batched merges"). Because `test changed` follows the module graph,
-  add `ci:full` for changes it cannot see (subprocesses, files read as data, generated output).
-- Full cross-platform (macOS/Windows) CI runs **only** via manual
-  `workflow_dispatch` on `dev`. A successful complete `lane=all` run establishes
-  evidence for its exact dev commit; a PR run or narrower manual lane does not.
-- A manual `lane=all` dispatch is a **batch check on `dev`**, never a per-PR gate.
-  This fork runs fourteen Windows test shards and no macOS or Linux test-suite jobs.
+- Pull requests run **only the fast Ubuntu subset**: `gates` plus `test changed`
+  (import-graph tests for the diff). This fork has no Ubuntu test-suite shards and no
+  `ci:full` label; because `test changed` follows the module graph, changes it cannot see
+  (subprocesses, files read as data, generated output) are covered only by the Windows
+  run on `main`.
+- The full Windows CI (fourteen test shards; this fork has no macOS or Linux test-suite
+  jobs) runs on push to `main`/`preview`, on the nightly schedule, and via manual
+  `workflow_dispatch`. A successful complete `lane=all` run establishes evidence for its
+  exact `main` commit; a PR run or narrower manual lane does not.
+- A manual `lane=all` dispatch is a **batch check on `main`**, never a per-PR gate.
   Full dispatches remain batch checks, because each one consumes fourteen Windows runners. On 2026-10-27, parallel agent lanes dispatched 48 of them in twelve hours (about 13,000
   runner-minutes). The queue passed 200 runs, and ordinary PR checks waited hours to start.
-  - Merge a pull request, including a Windows- or macOS-sensitive one, on its green PR
-    CI. After a batch of merges, run one `gh workflow run ci.yml --ref dev` as described
-    under "Batched merges". If it is red, stop merging and fix `dev` from that batch.
-  - Do not dispatch `lane=all` for a PR branch. Run it once for a batch on `dev`;
+  - Merge a pull request, including a Windows-sensitive one, on its green PR CI. After a
+    batch of merges, run one `gh workflow run ci.yml --ref main` if the push run did not
+    cover it. If it is red, stop merging and fix `main` from that batch.
+  - Do not dispatch `lane=all` for a PR branch. Run it once for a batch on `main`;
     never re-dispatch merely because the head moved or rerun to green. Cancel your
     own superseded dispatches with `gh run cancel`.
   - Every description edit or label change starts a `PR gates` run with three gate jobs. Batch
@@ -393,23 +390,22 @@ than nudged.
 
 ## Branch policy
 
-- `dev` — the single development and integration branch, the repository default
-  branch, and the target for every ordinary pull request. Preview and stable
-  releases are built from eligible commits on this line, with versions stamped in
-  build checkouts.
-- `main` and `preview` were deleted once the single-branch model was in place.
-  Their released history remains reachable through tags; they are not
-  integration, promotion, or review targets, and no workflow may trigger on or
-  check out either branch.
+- `main` — this fork's single development and integration branch, the repository
+  default branch, and the target for every ordinary pull request. Maintenance
+  changes are pushed to `origin/main` directly (`FORK.md`, "分支與 remote").
+- This fork has no `dev`. Upstream (`lidge-jun/opencodex`) integrates on `dev`;
+  where the rest of this file names `dev` as the integration branch, read `main`
+  in this fork. Upstream changes arrive as tag-to-tag diffs, not merges of
+  `upstream/dev`.
 
-Bun-native TypeScript on `dev` is the only runtime line. If native code
+Bun-native TypeScript on `main` is the only runtime line. If native code
 returns, the expectation is an incremental module (for example Rust via N-API)
-landing on `dev`, not a second full-runtime branch.
+landing on `main`, not a second full-runtime branch.
 
 Stacked child pull requests that target another **open** PR's head branch are
 an intentional review workflow, not an alternate integration line. The
 **`enforce-target`** check skips the wrong-base gate for those children; after
-the parent lands or closes, retarget the child to `dev`.
+the parent lands or closes, retarget the child to `main`.
 
 Rebase pull requests are welcome. Bringing a stale branch onto the current head
 is ordinary maintenance — open it as a normal pull request and name the source

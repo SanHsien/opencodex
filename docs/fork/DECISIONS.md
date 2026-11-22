@@ -1789,3 +1789,14 @@ Windows 服務停止路徑的實機條件列入 `ROADMAP.md`：`ocx service stop
 **CI 紅燈根因與修法**：首輪 run `43617213956` 的五項問題，三項由 `9a3cc8dbb` 修正：locale parser 的行首錨點漏讀同行 key，恢復 tag 的完整解析；remote-helper 缺 ocx-child crate 與 conformance fixture 兩條 filter，補回觸發路徑；weekly conflict 測試引用已刪語系，縮為 en／zh-TW 並保留原斷言。Windows 3/14 的 GET `/api/storage` totals 與 11/14 的 unsafe ledger 第二次 plan 均與 tag 相同，run `43638705529` 同案例通過，判為暫時性，不改產品、拒絕順序、斷言或逾時；再次發生時依 `UPSTREAM.md` 表中方向取得細部證據。
 
 **水位依據**：分支 `ci/tagdiff-v2.100.3` 的 run `43638705529`、HEAD `9a3cc8dbbb6f849d27afbe5617d944c7c87a0690` 的 14 片 Windows 全量 CI 全綠，配合 170 筆審查與逐檔清冊，推進 `integrated_tag = v2.100.3`、`reviewed_through`／`integrated_through = 873ec9b3b8ddf63f06738748d9132d779abefb42`、`reviewed_date = 2026-11-15`。PR／issue 欄位依 `70e0ee262`：26 筆精確 PR 清單、PR scalar 8086、截止日 2026-10-28、issue 水位 8545，均不變。D2 實機驗收獨立保留。
+
+## 2026-11-22：AGENTS.md 的分支／CI 敘述改成 fork 實況（prompt audit 第 8 批）
+
+**決定**：改 `AGENTS.md`（上游檔）兩處，只動文件：
+
+- 「CI policy」「Branch policy」兩節原文描述上游：`dev` 是預設與整合分支、`main`／`preview` 已刪、PR 可加 `ci:full` 跑四片 Ubuntu 全量、批次檢查 `gh workflow run ci.yml --ref dev`。本 fork 實況是 origin 只有 `main`（`git ls-remote --heads origin`）、`FORK.md`「分支與 remote」規定推 `origin/main`、`ci.yml` 沒有 Ubuntu 測試分片也沒有 `ci:full`（`grep ci:full .github` 無結果）、全量 Windows 14 片由 push 到 `main`／`preview`、nightly 排程與手動 dispatch 觸發。照原文做的 agent 會去打不存在的 `dev`。兩節改寫成 fork 實況，並註明本檔其他段落提到 `dev` 整合分支時，在本 fork 讀作 `main`。
+- 專案結構清單刪掉 `go/` 一行：repo 與上游 `v2.100.3` 都沒有 `go/`。
+
+**保留**：上游的禁止規則（不加 `dev` push trigger、PR 不跑 Windows job）、`enforce-target` 只接受 base `dev` 的敘述——那句是該 check 現況的正確描述。
+
+**未做**：`.github/workflows/enforce-pr-target.yml` 的 `ALLOWED_BASES = ["dev"]` 會擋本 fork 打 `main` 的 PR，是 workflow 行為，不在這次範圍。

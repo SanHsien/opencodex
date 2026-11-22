@@ -1075,3 +1075,15 @@ Codex（gpt-6.1-sol，唯讀）覆核 ensure 並行修正與「只有 ctime 變�
 - 第 3 次在第 2 次失敗後就停掉，沒跑完；忙迴圈與測試行程都已結束，行程清單確認為 0。
 
 後兩案沒改：`page-loading-contract` 那案只讀 13 個檔，`provider-icons-native` 那案對 86 個圖示各做一次 `existsSync` 與一段 regex，都是在本機一段「讀檔整體變慢」的期間超過 5 秒；那段期間連 `grep` 掃 `gui/tests` 都超過 120 秒。這比較像環境（例如防毒即時掃描或磁碟 I/O），不是測試的計時假設；再對這種工作量的測試加預算，等於在量那個環境。原因沒查到：Defender 的排除清單要系統管理員權限才能看。已寫進 `ROADMAP.md`。
+
+## 2026-11-23：nightly 全量紅燈修正回註
+
+修正 commit：`7183d357f`（2026-11-23）。
+
+| 失敗 | 出現的 run | 根因 | 修法 |
+| --- | --- | --- | --- |
+| `docs-developer-role-policy`「zh-tw providers.md lists every carried compatibility setting and qualifies instruction placement」 | nightly 44647102670、44960565703（windows 8/14）、dispatch 45052450262（windows 3/14），每次全量都紅 | `0a6c01796` 把 `foldDeveloperRoleToSystem` 列的「single-leading-system compatibility」譯成「single-leading-system 相容性」，測試要的英文錨點（欄位名或英文詞）不見了。push 觸發的 run 沒跑到這個測試，所以 push 綠、nightly 紅 | 在譯文連結後補欄位名 `singleLeadingSystemMessage`；測試 9 pass |
+| `usage-aggregate-cache`「a same-size rewrite with mtime put back still rebuilds」 | nightly 44840597638（windows 3/14） | `rewriteKeepingMtime` 假設重寫一定換到新的 ctime；runner 上重寫和前面的 `pinMtime` 落在同一個 ctime，快取看到的中繼資料完全沒變，所以根本沒走驗證路徑（`verdicts` 是 `[]`），不是快取錯 | 比照同檔 `touchMetadataOnly`：重寫後 ctime 沒動就稍等再寫，20 次仍沒動就 throw 說前提沒成立；44 pass |
+| ocx-child `owner_link`「the in-use lock file stays so no relay can lock a fresh one during a purge」 | nightly 44840597638（remote helper ubuntu-latest） | `fs::copy` 種下的 binary 在同一 test process 另一執行緒 fork 時繼承了寫入 fd，exec 前那段時間啟動種下的檔會得到 ETXTBSY | 新增 `spawn_retrying_text_busy`，只對 `ExecutableFileBusy` 短暫重試（其他錯誤立即回傳），用在 `spawn_with_creds` 與兩個直接啟動種下 binary 的測試；24 pass |
+
+**沒修、已列 ROADMAP**：44840597638 另有 `translated-json: origin/dev rows 97-112` 超過 25 秒內部期限（windows 1/14）與 `restarted Windows admission fences … installer Job` 的 `probe(alias)` 回 false（windows 5/14），兩者之後的全量都沒再出現，本輪沒有重現證據可修。

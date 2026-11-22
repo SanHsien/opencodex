@@ -134,9 +134,32 @@ fn collect(dir: &Path, out: &mut BTreeMap<PathBuf, Vec<u8>>) {
     }
 }
 
+/// Spawn a command whose program may be a binary this test binary just copied.
+///
+/// Cargo runs tests as threads of one process. While `fs::copy` holds the planted file open
+/// for writing, another test thread can fork to spawn its own child; that child inherits the
+/// write descriptor until its `exec` closes it (`O_CLOEXEC`). An `exec` of the planted file in
+/// that window fails with ETXTBSY ("Text file busy", run 44840597638, `remote helper`). The
+/// descriptor is gone once the other child has exec'd, so the busy state is transient and
+/// only ever appears before the planted binary starts; any other error is returned at once.
+fn spawn_retrying_text_busy(cmd: &mut std::process::Command) -> std::io::Result<Child> {
+    let mut attempt = 0;
+    loop {
+        match cmd.spawn() {
+            Err(error)
+                if error.kind() == std::io::ErrorKind::ExecutableFileBusy && attempt < 50 =>
+            {
+                attempt += 1;
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            other => return other,
+        }
+    }
+}
+
 fn spawn_with_creds(mut cmd: std::process::Command) -> Child {
     cmd.stdin(Stdio::piped());
-    let mut child = cmd.spawn().unwrap();
+    let mut child = spawn_retrying_text_busy(&mut cmd).unwrap();
     child
         .stdin
         .take()
@@ -603,7 +626,7 @@ fn purge_removes_the_planted_binary_while_the_lifecycle_lock_is_held() {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     barrier.apply(&mut cmd, "purge-before-remove");
-    let child = cmd.spawn().unwrap();
+    let child = spawn_retrying_text_busy(&mut cmd).unwrap();
     assert!(
         barrier.wait_reached("purge-before-remove", Duration::from_secs(20)),
         "detach never reached the purge"
@@ -800,7 +823,7 @@ fn the_in_use_lock_file_stays_so_no_relay_can_lock_a_fresh_one_during_a_purge() 
         &["detach", "--purge", "--json", "--expect-link", LINK_A],
     );
     barrier.apply(&mut cmd, "purge-holding-in-use");
-    let child = cmd.spawn().unwrap();
+    let child = spawn_retrying_text_busy(&mut cmd).unwrap();
     assert!(
         barrier.wait_reached("purge-holding-in-use", Duration::from_secs(20)),
         "the purge never took the in-use lock"

@@ -848,13 +848,24 @@ describe("ctime-only ledger changes", () => {
     utimesSync(path, PINNED_MTIME_SECONDS, PINNED_MTIME_SECONDS);
   }
 
-  function rewriteKeepingMtime(path: string, content: string): void {
+  /**
+   * The rewrite must land on a new ctime tick, or nothing the cache can observe has changed and
+   * the scenario is "identical metadata", not "ctime-only". On a GitHub Windows runner the
+   * pinMtime() call and this rewrite landed on the same ctime (run 44840597638, verdicts was
+   * []), so rewrite again after a short pause until ctime visibly moves, as touchMetadataOnly does.
+   */
+  async function rewriteKeepingMtime(path: string, content: string): Promise<void> {
     const before = statSync(path);
-    writeFileSync(path, content);
-    utimesSync(path, PINNED_MTIME_SECONDS, PINNED_MTIME_SECONDS);
-    const after = statSync(path);
-    expect(after.size).toBe(before.size);
-    expect(after.mtimeMs).toBe(before.mtimeMs); // precondition: only ctime + content moved
+    for (let attempt = 0; attempt < 20; attempt++) {
+      writeFileSync(path, content);
+      utimesSync(path, PINNED_MTIME_SECONDS, PINNED_MTIME_SECONDS);
+      const after = statSync(path);
+      expect(after.size).toBe(before.size);
+      expect(after.mtimeMs).toBe(before.mtimeMs); // precondition: only ctime + content moved
+      if (after.ctimeMs !== before.ctimeMs) return;
+      await Bun.sleep(25);
+    }
+    throw new Error("ctime never moved after the rewrite; the ctime-only scenario was not produced");
   }
 
   async function withVerificationSpy<T>(run: (verdicts: boolean[]) => Promise<T>): Promise<T> {
@@ -878,7 +889,7 @@ describe("ctime-only ledger changes", () => {
     pinMtime(path);
     const base = await getUsageAggregate();
     await withVerificationSpy(async verdicts => {
-      rewriteKeepingMtime(path, line("aaa") + line("ccc"));
+      await rewriteKeepingMtime(path, line("aaa") + line("ccc"));
       const next = await getUsageAggregate();
       expect(verdicts).toEqual([false]); // the new path ran and refused
       expect(next.update).toBe("rebuild");
@@ -896,7 +907,7 @@ describe("ctime-only ledger changes", () => {
     try {
       await getFailureProjection();
       await withVerificationSpy(async verdicts => {
-        rewriteKeepingMtime(path, line("aaa") + line("ccc"));
+        await rewriteKeepingMtime(path, line("aaa") + line("ccc"));
         const nextJev = await getJevStatsAggregate({ comboId: "jev-auto" });
         expect(nextJev.update).toBe("rebuild");
         expect(nextJev.accumulator).not.toBe(jev.accumulator);
@@ -961,7 +972,7 @@ describe("ctime-only ledger changes", () => {
         processedThroughDigest: scan.processedThroughDigest,
       };
       expect(await usageLedgerScannerModule.usageLedgerUnchangedSince(checkpoint)).toBe(true); // a blank tail is no damage
-      rewriteKeepingMtime(path, line("one") + DAMAGED_TAIL);
+      await rewriteKeepingMtime(path, line("one") + DAMAGED_TAIL);
       expect(await usageLedgerScannerModule.usageLedgerUnchangedSince(checkpoint)).toBe(false);
     });
 
@@ -978,7 +989,7 @@ describe("ctime-only ledger changes", () => {
       try {
         await getFailureProjection();
         await withVerificationSpy(async verdicts => {
-          rewriteKeepingMtime(path, line("one") + DAMAGED_TAIL);
+          await rewriteKeepingMtime(path, line("one") + DAMAGED_TAIL);
           const nextBase = await getUsageAggregate();
           expect(nextBase.update).toBe("rebuild");
           expect(nextBase.usageInvalidRows).toBe(true);

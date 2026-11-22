@@ -140,12 +140,12 @@ describe("workflow comment-spam hardening", () => {
     const checkoutStep = job?.steps?.find(
       step => step.name === "Checkout trusted PR-quality scripts",
     );
-    // Trusted scripts come from `dev`, never from the pull request itself.
+    // Trusted scripts come from `main`, never from the pull request itself.
     // `status` has no PR payload and keeps the default-branch boundary that
     // owns the event; every pull_request event, including a stacked child's,
-    // resolves to `dev`, the single integration branch.
+    // resolves to `main`, the single integration branch.
     expect(checkoutStep?.with?.ref).toBe(
-      "${{ github.event_name == 'status' && github.event.repository.default_branch || 'dev' }}",
+      "${{ github.event_name == 'status' && github.event.repository.default_branch || 'main' }}",
     );
 
     const gateStep = job?.steps?.find(
@@ -167,13 +167,13 @@ describe("workflow comment-spam hardening", () => {
     const body = completedChecklistBody();
 
     const initial = await runEnforcePrTarget(script, {
-      pr: { base: { ref: "dev" }, draft: true, body },
+      pr: { base: { ref: "main" }, draft: true, body },
       maintainersFile: MAINTAINERS_FIXTURE,
     });
     const transitionBody = gateBodyFrom(initial);
 
     const steady = await runEnforcePrTarget(script, {
-      pr: { base: { ref: "dev" }, draft: false, body },
+      pr: { base: { ref: "main" }, draft: false, body },
       maintainersFile: MAINTAINERS_FIXTURE,
       labels: ["review-ready"],
       comments: [{
@@ -187,7 +187,7 @@ describe("workflow comment-spam hardening", () => {
     expect(steadyBody).not.toContain("@coderabbitai review");
 
     const statusWake = await runEnforcePrTarget(script, {
-      pr: { base: { ref: "dev" }, draft: false, body },
+      pr: { base: { ref: "main" }, draft: false, body },
       eventName: "status",
       maintainersFile: MAINTAINERS_FIXTURE,
       labels: ["review-ready"],
@@ -233,7 +233,7 @@ describe("workflow comment-spam hardening", () => {
     );
 
     const firstFailure = await runEnforcePrTarget(script, {
-      pr: { base: { ref: "dev" }, draft: false, body },
+      pr: { base: { ref: "main" }, draft: false, body },
       maintainersFile: MAINTAINERS_FIXTURE,
       failGraphqlOn: ["convertPullRequestToDraft"],
     });
@@ -242,7 +242,7 @@ describe("workflow comment-spam hardening", () => {
     expect(previousFailureBody).toContain("Automatic draft conversion failed");
 
     const repeatedFailure = await runEnforcePrTarget(script, {
-      pr: { base: { ref: "dev" }, draft: false, body },
+      pr: { base: { ref: "main" }, draft: false, body },
       maintainersFile: MAINTAINERS_FIXTURE,
       failGraphqlOn: ["convertPullRequestToDraft"],
       comments: [{
@@ -292,7 +292,7 @@ describe("workflow comment-spam hardening", () => {
 for (const draft of [false, true]) {
   test(`invalid contributor PR gets scoped validation guidance (draft=${draft})`, async () => {
     const result = await runEnforcePrTarget(await readGateScript(), {
-      pr: { base: { ref: "main" }, draft, body: "Incomplete description" },
+      pr: { base: { ref: "dev" }, draft, body: "Incomplete description" },
     });
     const body = gateBodyFrom(result);
     expect(body).toContain("required local validation has passed with commands, results, and any full-suite exception documented");

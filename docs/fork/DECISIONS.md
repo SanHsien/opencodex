@@ -1800,3 +1800,14 @@ Windows 服務停止路徑的實機條件列入 `ROADMAP.md`：`ocx service stop
 **保留**：上游的禁止規則（不加 `dev` push trigger、PR 不跑 Windows job）、`enforce-target` 只接受 base `dev` 的敘述——那句是該 check 現況的正確描述。
 
 **未做**：`.github/workflows/enforce-pr-target.yml` 的 `ALLOWED_BASES = ["dev"]` 會擋本 fork 打 `main` 的 PR，是 workflow 行為，不在這次範圍。
+
+## 2026-11-23：prompt audit 後續三件（Mythos 模型規則、enforce-target base、CI 分片數註解）
+
+**決定**：
+
+- `src/adapters/anthropic-model-contract.ts`：Claude Mythos 5／5.1／5.2 與同版號 Fable 共用 API 合約（claude-api skill 的 model-migration 指南 Fable 5.1、5.2 兩節，2026-11-23 讀）。新增 `mythos → fable` 規則別名，所有判斷式改用別名後的家族：Mythos 5.1／5.2 不再送強制 `tool_choice`（any／tool），三版都不送 sampling 參數、不送 `thinking: disabled`。修前 `claude-mythos-*` 對不到任何家族，每個判斷式都回 false，請求照送而 400。`claude-mythos-preview` 沒有版號、解析不到，維持原狀。同時核對 Fable 5.2、Opus 5.5、Sonnet 5.5、Haiku 5.5 的既有規則與指南一致，未改。測試：`tests/adapters/anthropic/anthropic-mythos-contract.test.ts`（舊程式 11 項全紅）。
+- `.github/workflows/enforce-pr-target.yml`：`ALLOWED_BASES`／`DEFAULT_BASE` 由 `dev` 改 `main`，可信腳本 checkout 的後備 ref 也由 `dev` 改 `main`（fork 沒有 `dev`）。base 一定是本 repo 的分支，不會因此放行打上游。該 workflow 的 job 仍有 `github.repository == 'lidge-jun/opencodex'` 守門（2026-08 決定），在本 fork 不會跑；改值是讓它萬一啟用時規則正確。`.github/scripts/pr-quality-messages.cjs` 的「落後超過 10 個 commit」提示同樣改指 `main`。釘值測試與 harness 夾具同步 `dev`↔`main` 對調（「錯的 base」範例改用 `dev`）；`AGENTS.md`「Branch policy」對應句改成 fork 實況。
+- `.github/workflows/ci.yml`：六處「nine Windows shards」註解改成實際 matrix 的 fourteen；排程解析 `dev` 的註解補上 fork 會退回 `main`。只動註解。
+
+**與上游的分歧**：以上三處都是 fork 專屬；整合上游時保留 fork 版本（Mythos 別名若上游另有做法，以上游為準再對一次）。
+

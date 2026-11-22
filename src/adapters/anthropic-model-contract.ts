@@ -49,6 +49,23 @@ export function claudeFamilyVersion(modelId: string): { family: string; major: n
   };
 }
 
+/**
+ * Claude Mythos 5 / 5.1 / 5.2 are the access-gated twins of Claude Fable 5 / 5.1 / 5.2: same API
+ * surface, so every wire rule below treats `mythos-X.Y` as `fable-X.Y` (always-on adaptive thinking,
+ * `disabled` 400s at any effort, non-default sampling 400s, forced `tool_choice` 400s from 5.1 on;
+ * claude-api skill model-migration guide, Fable 5.1 and Fable 5.2 sections, read 2026-11-23).
+ * Without this, a `claude-mythos-*` id matched no family and every predicate returned false, so the
+ * request went out with forced `tool_choice` and sampling fields and 400'd.
+ */
+const RULE_FAMILY_ALIASES: Record<string, string> = { mythos: "fable" };
+
+function contractFamilyVersion(modelId: string): { family: string; major: number; minor: number } | undefined {
+  const parsed = claudeFamilyVersion(modelId);
+  if (!parsed) return undefined;
+  const alias = RULE_FAMILY_ALIASES[parsed.family];
+  return alias === undefined ? parsed : { ...parsed, family: alias };
+}
+
 function atLeast(parsed: { major: number; minor: number }, minimum: readonly [number, number]): boolean {
   return parsed.major > minimum[0] || (parsed.major === minimum[0] && parsed.minor >= minimum[1]);
 }
@@ -57,7 +74,7 @@ function meetsFamilyMinimum(
   modelId: string,
   minimums: Record<string, readonly [major: number, minor: number]>,
 ): boolean {
-  const parsed = claudeFamilyVersion(modelId);
+  const parsed = contractFamilyVersion(modelId);
   if (!parsed) return false;
   const minimum = minimums[parsed.family];
   return minimum !== undefined && atLeast(parsed, minimum);
@@ -75,7 +92,7 @@ export function usesAdaptiveThinking(modelId: string): boolean {
  * xhigh/max (platform.claude.com Sonnet 5.5 migration guide, read 2026-09-29).
  */
 export function usesBetweenToolsFloor(modelId: string): boolean {
-  const parsed = claudeFamilyVersion(modelId);
+  const parsed = contractFamilyVersion(modelId);
   return parsed?.family === "sonnet" && atLeast(parsed, [5, 5]);
 }
 
@@ -94,7 +111,7 @@ export function usesBetweenToolsFloor(modelId: string): boolean {
  * at high effort or below; send no effort with it (Haiku 5.5 migration guide, 2026-10-08).
  */
 export function supportsExplicitThinkingDisable(modelId: string): boolean {
-  const parsed = claudeFamilyVersion(modelId);
+  const parsed = contractFamilyVersion(modelId);
   return (parsed?.family === "sonnet" && atLeast(parsed, [5, 0]) && !atLeast(parsed, [5, 5]))
     || (parsed?.family === "haiku" && atLeast(parsed, [5, 5]));
 }
@@ -105,7 +122,7 @@ export function supportsExplicitThinkingDisable(modelId: string): boolean {
  * and Sonnet 5 still accept it (live, 2026-09-29).
  */
 export function rejectsForcedToolChoice(modelId: string): boolean {
-  const parsed = claudeFamilyVersion(modelId);
+  const parsed = contractFamilyVersion(modelId);
   if (parsed?.family === "opus") return parsed.major === 5 && parsed.minor === 5;
   if (parsed?.family === "fable") return atLeast(parsed, [5, 1]);
   return parsed?.family === "sonnet" && atLeast(parsed, [5, 5]);
@@ -136,7 +153,7 @@ export function rejectsSamplingParameters(modelId: string): boolean {
  * 4.6, Opus 4.5 and 4.6. Older ids were not measured and keep both fields.
  */
 export function rejectsCombinedSampling(modelId: string): boolean {
-  const parsed = claudeFamilyVersion(modelId);
+  const parsed = contractFamilyVersion(modelId);
   if (!parsed || rejectsSamplingParameters(modelId)) return false;
   return ["opus", "sonnet", "haiku"].includes(parsed.family) && atLeast(parsed, [4, 5]);
 }
@@ -146,7 +163,7 @@ export function rejectsCombinedSampling(modelId: string): boolean {
  * Opus 5.5 and every Fable. They think by default, so the lowest a request can ask for is a low effort.
  */
 function hasNoThinkingOffSwitch(modelId: string): boolean {
-  const parsed = claudeFamilyVersion(modelId);
+  const parsed = contractFamilyVersion(modelId);
   if (parsed?.family === "fable") return true;
   return parsed?.family === "opus" && parsed.major === 5 && parsed.minor === 5;
 }

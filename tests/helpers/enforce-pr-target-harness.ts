@@ -5,7 +5,7 @@
  * text. The script is JavaScript, and JavaScript has infinitely many spellings
  * for the same effect: `const upd = github.rest.pulls.update`,
  * `github.rest["pulls"]["update"]`, `github.request("PATCH …")`, a `...spread`
- * that injects `base: "main"`, `Object.assign(pr.base, …)` instead of a dotted
+ * that injects `base: "dev"`, `Object.assign(pr.base, …)` instead of a dotted
  * assignment, `if (false) { … }` around the whole body. Each one defeats a
  * regex while preserving every string the regex looks for.
  *
@@ -319,9 +319,9 @@ const DEFAULT_PR = {
   locked: false,
   html_url: "https://github.com/lidge-jun/opencodex/pull/42",
   base: {
-    ref: "dev",
+    ref: "main",
     sha: "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
-    label: "lidge-jun:dev",
+    label: "lidge-jun:main",
     repo: { name: "opencodex", owner: { login: "lidge-jun" } },
   },
   head: {
@@ -474,7 +474,7 @@ function nodeLikeProcess(): Record<string, unknown> {
       GITHUB_ACTION: "__run",
       GITHUB_ACTOR: "contributor",
       GITHUB_API_URL: "https://api.github.com",
-      GITHUB_BASE_REF: "dev",
+      GITHUB_BASE_REF: "main",
       GITHUB_EVENT_NAME: "pull_request_target",
       GITHUB_EVENT_PATH: "/home/runner/work/_temp/_github_workflow/event.json",
       GITHUB_GRAPHQL_URL: "https://api.github.com/graphql",
@@ -1083,7 +1083,7 @@ export async function runEnforcePrTarget(
         id: 987654321,
         name: "opencodex",
         full_name: "lidge-jun/opencodex",
-        default_branch: "dev",
+        default_branch: "main",
         private: false,
         owner: { login: "lidge-jun", id: 12345, type: "User" },
         html_url: "https://github.com/lidge-jun/opencodex",

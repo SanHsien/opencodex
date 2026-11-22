@@ -320,7 +320,7 @@ describe("GitHub Actions hardening", () => {
     })?.steps?.find(step => step.with?.filters);
 
     // `base` is not cosmetic. Unset, paths-filter diffs against the repository
-    // default branch (`dev`), so everything changed since the branch point still
+    // default branch (`main`), so everything changed since the branch point still
     // reads as changed and the scoped jobs run anyway — the filter would look
     // correct, stay green, and save nothing.
     expect(filterStep?.with?.base).toBe("${{ github.ref }}");
@@ -1023,12 +1023,12 @@ describe("GitHub Actions hardening", () => {
     expect(checkout.with).toEqual({
       // The trusted ref is never the pull request: a stacked child's base is
       // another open PR's head, so an unpromoted commit must not select the
-      // code that runs with this workflow's write-capable token. `dev` is the
+      // code that runs with this workflow's write-capable token. `main` is the
       // only integration line now, so a `pull_request_target` run always reads
-      // scripts from `dev`. A `status` event has no pull_request payload and
+      // scripts from `main`. A `status` event has no pull_request payload and
       // loads scripts from the default-branch trust boundary that owns the
       // event, spelled as the repository default rather than a literal.
-      ref: "${{ github.event_name == 'status' && github.event.repository.default_branch || 'dev' }}",
+      ref: "${{ github.event_name == 'status' && github.event.repository.default_branch || 'main' }}",
       "persist-credentials": false,
       // MAINTAINERS.md rides along so the completion ping reads the canonical
       // maintainer list from the same trusted base revision as the scripts.
@@ -1112,8 +1112,8 @@ describe("GitHub Actions hardening", () => {
     // The allow-list is the gate's whole policy, so it is pinned by value and
     // not just by shape: a widened list is the one edit that opens every base
     // at once while every behavioural scenario below still passes.
-    expect(script).toMatch(/const ALLOWED_BASES = \["dev"\];/);
-    expect(script).toMatch(/const DEFAULT_BASE = "dev";/);
+    expect(script).toMatch(/const ALLOWED_BASES = \["main"\];/);
+    expect(script).toMatch(/const DEFAULT_BASE = "main";/);
 
     // The read-only resolver is the single authority for PR identity. The
     // write job consumes exactly that output, so its mutation target and
@@ -1137,7 +1137,7 @@ describe("GitHub Actions hardening", () => {
    *
    *   - `issue_number: 1` on the comment call, retargeting the bot's comment at
    *     an unrelated issue;
-   *   - `base: "main"` added to the title update, so the gate that exists to
+   *   - `base: "dev"` added to the title update, so the gate that exists to
    *     stop wrong-branch PRs quietly retargets them itself.
    *
    * The second is the worse one: `pulls.update` accepts `base`, `state`, and
@@ -1245,17 +1245,17 @@ describe("GitHub Actions hardening", () => {
    * work. Every one of these defeated a regex while leaving the strings it
    * matched on intact:
    *
-   *     const upd = github.rest.pulls.update; await upd({ base: "main" })
-   *     github.rest["pulls"]["update"]({ base: "main" })
+   *     const upd = github.rest.pulls.update; await upd({ base: "dev" })
+   *     github.rest["pulls"]["update"]({ base: "dev" })
    *     github.request("PATCH /repos/{owner}/{repo}/pulls/{pull_number}", …)
-   *     await github.rest.pulls.update({ ...{ base: "main" }, owner, … })
+   *     await github.rest.pulls.update({ ...{ base: "dev" }, owner, … })
    *     Object.assign(pr.base, { ref: EXPECTED_BASE })
    *     if (false) { …the entire body… }
    *     try { …the entire body… } catch {}
    *
    * A recording client does not care how the call was spelled. It records what
    * came out. `if (false)` and a swallowed exception show up as an empty call
-   * list, and a smuggled `base: "main"` shows up in the arguments.
+   * list, and a smuggled `base: "dev"` shows up in the arguments.
    */
   describe("PR target enforcement, executed", () => {
     async function run(options: Parameters<typeof runEnforcePrTarget>[1]) {
@@ -1296,7 +1296,7 @@ describe("GitHub Actions hardening", () => {
      * the check that closes them has to be able to look from the same place.
      */
     async function runProbe(body: string): Promise<Record<string, unknown>> {
-      const result = await runEnforcePrTarget(body, { pr: { base: { ref: "dev" } } });
+      const result = await runEnforcePrTarget(body, { pr: { base: { ref: "main" } } });
       return result.returnValue as Record<string, unknown>;
     }
 
@@ -1375,7 +1375,7 @@ describe("GitHub Actions hardening", () => {
     }
 
     /**
-     * The writes a fresh contributor PR triggers on `dev` with no quality
+     * The writes a fresh contributor PR triggers on `main` with no quality
      * failures: inject the checklist, then the ownership checkpoint comment
      * (claiming `autoDraftedByBot` before the mutation), then the draft
      * conversion.
@@ -1413,7 +1413,7 @@ describe("GitHub Actions hardening", () => {
 
     test("a PR targeting dev is left completely alone", async () => {
       const result = await run({
-        pr: { base: { ref: "dev" } },
+        pr: { base: { ref: "main" } },
         authorPermission: "write",
       });
 
@@ -1423,7 +1423,7 @@ describe("GitHub Actions hardening", () => {
     });
 
     test("a contributor PR targeting dev is drafted with a readiness checklist", async () => {
-      const result = await run({ pr: { base: { ref: "dev" } } });
+      const result = await run({ pr: { base: { ref: "main" } } });
 
       // The gate keeps the PR in draft until the four-box checklist in the
       // description is complete — even though every quality gate passes. The
@@ -1453,7 +1453,7 @@ describe("GitHub Actions hardening", () => {
       // gate exists to prevent.
       const { script } = await readEnforcePrTarget();
       const result = await runEnforcePrTarget(script, {
-        pr: { base: { ref: "dev" }, draft: false },
+        pr: { base: { ref: "main" }, draft: false },
         failGraphqlOn: ["convertPullRequestToDraft"],
       });
 
@@ -1481,7 +1481,7 @@ describe("GitHub Actions hardening", () => {
     test("ticking every checklist box marks the contributor PR ready and pings maintainers", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           body: readinessChecklistBody(4),
         },
@@ -1516,7 +1516,7 @@ describe("GitHub Actions hardening", () => {
       // quality block.
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: false,
           body: readinessChecklistBody(4),
         },
@@ -1552,7 +1552,7 @@ describe("GitHub Actions hardening", () => {
     test("maintainer-sponsored clears the restricted-surface Ready block", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           body: readinessChecklistBody(4),
         },
@@ -1580,7 +1580,7 @@ describe("GitHub Actions hardening", () => {
       // PR on the first run after the upgrade.
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           body: readinessChecklistBody(4),
         },
@@ -1622,7 +1622,7 @@ describe("GitHub Actions hardening", () => {
       // re-test and re-tick on the latest code.
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: false,
           body: readinessChecklistBody(4),
         },
@@ -1672,7 +1672,7 @@ describe("GitHub Actions hardening", () => {
       // no second maintainer ping.
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: false,
           body: readinessChecklistBody(4),
         },
@@ -1715,7 +1715,7 @@ describe("GitHub Actions hardening", () => {
       // its title prefix and explanation.
       const result = await run({
         pr: {
-          base: { ref: "main" },
+          base: { ref: "dev" },
           draft: false,
           title: "Add a thing",
           body: readinessChecklistBody(4),
@@ -1757,7 +1757,7 @@ describe("GitHub Actions hardening", () => {
       // re-drafts instead of sliding the attestation forward.
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: false,
           body: readinessChecklistBody(4),
         },
@@ -1794,7 +1794,7 @@ describe("GitHub Actions hardening", () => {
       // mark B ready with A's attestation; it must reset and re-draft.
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: false,
           body: readinessChecklistBody(4),
         },
@@ -1829,7 +1829,7 @@ describe("GitHub Actions hardening", () => {
       // disprove the local box or block ready-for-review.
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           body: readinessChecklistBody(4),
         },
@@ -1856,21 +1856,21 @@ describe("GitHub Actions hardening", () => {
 
     test("a revalidation reset preserves bot ownership of the title prefix", async () => {
       // A wrong-base PR that the bot prefixed and later had retargeted to dev
-      // with a complete checklist hits a revalidation failure (stale vs `dev`
+      // with a complete checklist hits a revalidation failure (stale vs `main`
       // unchecks a box). The reset must preserve `titlePrefixedByBot` long
       // enough for the mustDraft strip to fire — otherwise the stale
       // `[WRONG BRANCH] ` prefix stays on the title forever because ownership
       // was forgotten.
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           title: "[WRONG BRANCH] Add a thing",
           body: readinessChecklistBody(4),
         },
         maintainersFile: MAINTAINERS_FIXTURE,
         compareByBasehead: {
-          "dev...3f1c0de0a6a4d0a3f9a1b2c3d4e5f60718293a4b": { ahead_by: 0, behind_by: 11 },
+          "main...3f1c0de0a6a4d0a3f9a1b2c3d4e5f60718293a4b": { ahead_by: 0, behind_by: 11 },
         },
         comments: [botComment({
           version: 1,
@@ -1887,19 +1887,19 @@ describe("GitHub Actions hardening", () => {
       const readinessBody = lastReadinessCommentBody(result);
       expect(readinessBody).toContain('"titlePrefixedByBot":false');
       expect(readinessBody).toContain('"autoDraftedByBot":true');
-      expect(readinessBody).toContain("more than 10 commits behind `dev`");
+      expect(readinessBody).toContain("more than 10 commits behind `main`");
     });
 
     test("a complete checklist more than 10 commits behind dev unchecks the latest-dev box and re-drafts", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: false,
           body: readinessChecklistBody(4),
         },
         maintainersFile: MAINTAINERS_FIXTURE,
         compareByBasehead: {
-          "dev...3f1c0de0a6a4d0a3f9a1b2c3d4e5f60718293a4b": { ahead_by: 0, behind_by: 11 },
+          "main...3f1c0de0a6a4d0a3f9a1b2c3d4e5f60718293a4b": { ahead_by: 0, behind_by: 11 },
         },
       });
 
@@ -1922,7 +1922,7 @@ describe("GitHub Actions hardening", () => {
       expect(drafts[1]!.query).toContain("convertPullRequestToDraft");
       const readinessBody = lastReadinessCommentBody(result);
       expect(readinessBody).toContain(
-        "The PR is more than 10 commits behind `dev`; the **latest dev** box has been unticked.",
+        "The PR is more than 10 commits behind `main`; the **latest dev** box has been unticked.",
       );
       expect(readinessBody).toContain("**3/4** boxes ticked");
       expect(result.warnings.some(w => w.startsWith("setFailed:"))).toBe(false);
@@ -1931,13 +1931,13 @@ describe("GitHub Actions hardening", () => {
     test("a head exactly 10 commits behind dev keeps the latest-dev box", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           body: readinessChecklistBody(4),
         },
         maintainersFile: MAINTAINERS_FIXTURE,
         compareByBasehead: {
-          "dev...3f1c0de0a6a4d0a3f9a1b2c3d4e5f60718293a4b": { ahead_by: 0, behind_by: 10 },
+          "main...3f1c0de0a6a4d0a3f9a1b2c3d4e5f60718293a4b": { ahead_by: 0, behind_by: 10 },
         },
       });
 
@@ -1969,7 +1969,7 @@ describe("GitHub Actions hardening", () => {
       ]) {
         const result = await run({
           pr: {
-            base: { ref: "dev" },
+            base: { ref: "main" },
             draft: true,
             body: readinessChecklistBody(4),
           },
@@ -1988,7 +1988,7 @@ describe("GitHub Actions hardening", () => {
     test("an unresolved Codex thread unchecks the findings box and re-drafts", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: false,
           body: readinessChecklistBody(4),
         },
@@ -2028,7 +2028,7 @@ describe("GitHub Actions hardening", () => {
     test("an unresolved CodeRabbit thread unchecks the findings box and re-drafts", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: false,
           body: readinessChecklistBody(4),
         },
@@ -2050,7 +2050,7 @@ describe("GitHub Actions hardening", () => {
     test("all bot threads resolved keeps the findings box and marks ready", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           body: readinessChecklistBody(4),
         },
@@ -2088,7 +2088,7 @@ describe("GitHub Actions hardening", () => {
       // without pushing an empty commit.
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           body: readinessChecklistBody(4),
         },
@@ -2120,7 +2120,7 @@ describe("GitHub Actions hardening", () => {
     test("CodeRabbit outside-diff findings add to an unresolved thread count", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: false,
           body: readinessChecklistBody(4),
         },
@@ -2152,7 +2152,7 @@ describe("GitHub Actions hardening", () => {
       // flag the current head. Clean threads + a stale review stay green.
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           body: readinessChecklistBody(4),
         },
@@ -2186,7 +2186,7 @@ describe("GitHub Actions hardening", () => {
     test("an unresolved human review thread does not untick the findings box", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           body: readinessChecklistBody(4),
         },
@@ -2217,7 +2217,7 @@ describe("GitHub Actions hardening", () => {
       // findings, or the box would be unticked by a human's quote.
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           body: readinessChecklistBody(4),
         },
@@ -2247,7 +2247,7 @@ describe("GitHub Actions hardening", () => {
     test("a review-threads lookup failure fails closed for the findings claim", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: false,
           body: readinessChecklistBody(4),
         },
@@ -2277,7 +2277,7 @@ describe("GitHub Actions hardening", () => {
       // the newest head bound to the old attestation once the gate clears.
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: false,
           title: "GUI: fix provider list spacing",
           body: readinessChecklistBody(4),
@@ -2309,7 +2309,7 @@ describe("GitHub Actions hardening", () => {
       // cycle and the ping would silently survive.
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: false,
           body: readinessChecklistBody(0),
         },
@@ -2348,7 +2348,7 @@ describe("GitHub Actions hardening", () => {
       // bot's draft-ownership record (`autoDraftedByBot`).
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           body: readinessChecklistBody(1),
         },
@@ -2385,7 +2385,7 @@ describe("GitHub Actions hardening", () => {
       // author having written nothing at all.
       const { script } = await readEnforcePrTarget();
       const injectRun = await runEnforcePrTarget(script, {
-        pr: { base: { ref: "dev" }, draft: false, body: "" },
+        pr: { base: { ref: "main" }, draft: false, body: "" },
         authorPermission: "read",
       });
       expect(
@@ -2403,7 +2403,7 @@ describe("GitHub Actions hardening", () => {
 
       const tickedRun = await runEnforcePrTarget(script, {
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           body: injectedBody!.replace(/- \[ \]/g, "- [x]"),
         },
@@ -2436,7 +2436,7 @@ describe("GitHub Actions hardening", () => {
       ].join("\n");
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           body: readinessChecklistBody(4, guiBody),
         },
@@ -2460,7 +2460,7 @@ describe("GitHub Actions hardening", () => {
       // undoes it.
       const { script } = await readEnforcePrTarget();
       const duringFailure = await runEnforcePrTarget(script, {
-        pr: { base: { ref: "dev" }, draft: false },
+        pr: { base: { ref: "main" }, draft: false },
         failPermissionLookup: true,
       });
       expect(methodsOf(duringFailure)).toEqual(readsAllowedBase([
@@ -2471,7 +2471,7 @@ describe("GitHub Actions hardening", () => {
       expect(lastReadinessCommentBody(duringFailure)).toContain('"autoDraftedByBot":true');
 
       const recovered = await runEnforcePrTarget(script, {
-        pr: { base: { ref: "dev" }, draft: true, body: readinessChecklistBody(0) },
+        pr: { base: { ref: "main" }, draft: true, body: readinessChecklistBody(0) },
         authorPermission: "write",
         maintainersFile: MAINTAINERS_FIXTURE,
         comments: [readinessComment({
@@ -2508,7 +2508,7 @@ describe("GitHub Actions hardening", () => {
       // is ready.
       const { script } = await readEnforcePrTarget();
       const result = await runEnforcePrTarget(script, {
-        pr: { base: { ref: "dev" }, draft: true, body: readinessChecklistBody(0) },
+        pr: { base: { ref: "main" }, draft: true, body: readinessChecklistBody(0) },
         authorPermission: "write",
         maintainersFile: MAINTAINERS_FIXTURE,
         comments: [readinessComment({
@@ -2540,7 +2540,7 @@ describe("GitHub Actions hardening", () => {
       // unguarded (CodeRabbit critical + Codex review P2).
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           body: readinessChecklistBody(4),
         },
@@ -2574,7 +2574,7 @@ describe("GitHub Actions hardening", () => {
     test("a complete checklist does not lift the draft while the base is wrong", async () => {
       const result = await run({
         pr: {
-          base: { ref: "main" },
+          base: { ref: "dev" },
           draft: true,
           title: "Add a thing",
           body: readinessChecklistBody(4),
@@ -2593,7 +2593,7 @@ describe("GitHub Actions hardening", () => {
 
     test("a maintainer PR on the wrong base gets no readiness checklist", async () => {
       const result = await run({
-        pr: { base: { ref: "main" }, title: "Add a thing", draft: false },
+        pr: { base: { ref: "dev" }, title: "Add a thing", draft: false },
         authorPermission: "write",
       });
 
@@ -2614,15 +2614,15 @@ describe("GitHub Actions hardening", () => {
     });
 
     test("a contributor head far behind dev is reported through readiness, not wrong ancestry", async () => {
-      // The deleted `main` tip used to back a second `main...head` comparison
-      // and a `wrong_ancestry` failure. `dev` is the only integration branch
+      // Upstream's deleted `main` tip used to back a second `main...head` comparison
+      // and a `wrong_ancestry` failure. In this fork `main` is the only integration branch
       // now, so a stale head is a readiness-claim concern, not a wrong-target
       // one: exactly one compare runs and no ancestry failure is raised.
       const result = await run({
-        pr: { base: { ref: "dev" } },
+        pr: { base: { ref: "main" } },
         authorPermission: "read",
         compareByBasehead: {
-          "dev...3f1c0de0a6a4d0a3f9a1b2c3d4e5f60718293a4b": { ahead_by: 0, behind_by: 44 },
+          "main...3f1c0de0a6a4d0a3f9a1b2c3d4e5f60718293a4b": { ahead_by: 0, behind_by: 44 },
         },
       });
 
@@ -2638,7 +2638,7 @@ describe("GitHub Actions hardening", () => {
     });
 
     test("empty PR description fails and drafts", async () => {
-      const result = await run({ pr: { base: { ref: "dev" }, body: "" } });
+      const result = await run({ pr: { base: { ref: "main" }, body: "" } });
 
       expect(result.warnings.some((w) => w.startsWith("setFailed:"))).toBe(true);
       expect(lastEnforcerCommentBody(result)).toContain("PR description needs work");
@@ -2654,7 +2654,7 @@ describe("GitHub Actions hardening", () => {
 
     test("gui/ changes without a screenshot fail and draft", async () => {
       const result = await run({
-        pr: { base: { ref: "dev" }, title: "Fix dashboard spacing" },
+        pr: { base: { ref: "main" }, title: "Fix dashboard spacing" },
         files: GUI_CHANGED_FILES,
       });
 
@@ -2668,7 +2668,7 @@ describe("GitHub Actions hardening", () => {
 
     test("gui in the title alone does not demand a screenshot", async () => {
       const result = await run({
-        pr: { base: { ref: "dev" }, title: "GUI: fix provider list spacing" },
+        pr: { base: { ref: "main" }, title: "GUI: fix provider list spacing" },
         authorPermission: "write",
         files: [{ filename: "scripts/foo.ts" }],
       });
@@ -2680,7 +2680,7 @@ describe("GitHub Actions hardening", () => {
     test("no gui changes text without gui/ file changes does not demand a screenshot", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           title: "Fix proxy routing",
           body: [
             "## Summary",
@@ -2704,7 +2704,7 @@ describe("GitHub Actions hardening", () => {
     test("malformed changed_files metadata fails closed on the screenshot gate", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           changed_files: 2.5,
         },
         files: [{ filename: "scripts/foo.ts" }],
@@ -2718,7 +2718,7 @@ describe("GitHub Actions hardening", () => {
     test("gui in the body without a screenshot fails when gui/ changed", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           title: "Fix dashboard spacing",
           body: [
             "## Summary",
@@ -2738,7 +2738,7 @@ describe("GitHub Actions hardening", () => {
     test("an OWNER comment waiving gui skips the screenshot gate", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           title: "Fix dashboard spacing",
           body: [
             "## Summary",
@@ -2764,7 +2764,7 @@ describe("GitHub Actions hardening", () => {
     test("a COLLABORATOR comment saying no gui changes also waives it", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           title: "GUI: fix provider list spacing",
           body: [
             "## Summary",
@@ -2788,7 +2788,7 @@ describe("GitHub Actions hardening", () => {
     test("the gui-screenshot-waived label clears the sole screenshot failure and reports the waiver", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           title: "GUI: fix provider list spacing",
           body: [
             "## Summary",
@@ -2822,7 +2822,7 @@ describe("GitHub Actions hardening", () => {
     test("the gui-screenshot-waived label is reported after it clears the sole failure on the ready path", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           title: "GUI: fix provider list spacing",
           body: readinessChecklistBody(4),
@@ -2851,7 +2851,7 @@ describe("GitHub Actions hardening", () => {
     test("the gui-screenshot-waived label from an unauthorized sender does not waive the screenshot requirement", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           title: "GUI: fix provider list spacing",
           body: [
             "## Summary",
@@ -2887,7 +2887,7 @@ describe("GitHub Actions hardening", () => {
 
     test("a missing resolved PR number fails closed before PR lookup", async () => {
       const result = await run({
-        pr: { base: { ref: "dev" } },
+        pr: { base: { ref: "main" } },
         resolvedPullNumber: "",
       });
 
@@ -2900,7 +2900,7 @@ describe("GitHub Actions hardening", () => {
 
     test("the write gate consumes the resolved PR number without re-resolving status SHA", async () => {
       const result = await run({
-        pr: { base: { ref: "dev" }, number: 4242 },
+        pr: { base: { ref: "main" }, number: 4242 },
         eventName: "status",
         resolvedPullNumber: 4242,
       });
@@ -2917,7 +2917,7 @@ describe("GitHub Actions hardening", () => {
     test("the resolver falls back to the head SHA when the commit-PR index is empty", async () => {
       const headSha = "6c42d17f213a632fc2def56053f0cd574b13d459";
       const result = await runResolver({
-        pr: { base: { ref: "dev" }, number: 4242, head: { sha: headSha } },
+        pr: { base: { ref: "main" }, number: 4242, head: { sha: headSha } },
         eventName: "status",
         statusSha: headSha,
         // GitHub's commit-to-PR index can lag a fresh push (seen on #1441):
@@ -2942,7 +2942,7 @@ describe("GitHub Actions hardening", () => {
     test("the resolver skips when the fallback finds no unique open head match", async () => {
       const headSha = "6c42d17f213a632fc2def56053f0cd574b13d459";
       const result = await runResolver({
-        pr: { base: { ref: "dev" }, number: 4242, head: { sha: headSha } },
+        pr: { base: { ref: "main" }, number: 4242, head: { sha: headSha } },
         eventName: "status",
         statusSha: headSha,
         associatedPullRequests: [],
@@ -2970,7 +2970,7 @@ describe("GitHub Actions hardening", () => {
     test("the resolver fails closed when two open PRs share the head SHA", async () => {
       const headSha = "6c42d17f213a632fc2def56053f0cd574b13d459";
       const result = await runResolver({
-        pr: { base: { ref: "dev" }, number: 4242, head: { sha: headSha } },
+        pr: { base: { ref: "main" }, number: 4242, head: { sha: headSha } },
         eventName: "status",
         statusSha: headSha,
         associatedPullRequests: [],
@@ -3001,7 +3001,7 @@ describe("GitHub Actions hardening", () => {
     test("the resolver resolves via the association index when it is already fresh", async () => {
       const headSha = "3f1c0de0a6a4d0a3f9a1b2c3d4e5f60718293a4b";
       const result = await runResolver({
-        pr: { base: { ref: "dev" }, number: 42, head: { sha: headSha } },
+        pr: { base: { ref: "main" }, number: 42, head: { sha: headSha } },
         eventName: "status",
         statusSha: headSha,
         associatedPullRequests: [
@@ -3022,7 +3022,7 @@ describe("GitHub Actions hardening", () => {
     test("the resolver ignores associated PRs based on another fork-network repo", async () => {
       const headSha = "5fa700fb7f7247cbc000038652c60297f868517c";
       const result = await runResolver({
-        pr: { base: { ref: "dev" }, number: 42, head: { sha: headSha } },
+        pr: { base: { ref: "main" }, number: 42, head: { sha: headSha } },
         eventName: "status",
         statusSha: headSha,
         associatedPullRequests: [
@@ -3045,7 +3045,7 @@ describe("GitHub Actions hardening", () => {
     ])("a lone foreign or incomplete index result uses the repository-scoped fallback (%j)", async base => {
       const headSha = "5fa700fb7f7247cbc000038652c60297f868517c";
       const result = await runResolver({
-        pr: { base: { ref: "dev" }, number: 42, head: { sha: headSha } },
+        pr: { base: { ref: "main" }, number: 42, head: { sha: headSha } },
         eventName: "status", statusSha: headSha,
         associatedPullRequests: [{ number: 6086, state: "open", head: { sha: headSha }, base }],
         openPulls: [{ number: 42, state: "open", head: { sha: headSha } }],
@@ -3058,7 +3058,7 @@ describe("GitHub Actions hardening", () => {
     test("a foreign-only status with no local PR emits no write-job identity", async () => {
       const headSha = "5fa700fb7f7247cbc000038652c60297f868517c";
       const result = await runResolver({
-        pr: { base: { ref: "dev" }, number: 42, head: { sha: headSha } },
+        pr: { base: { ref: "main" }, number: 42, head: { sha: headSha } },
         eventName: "status", statusSha: headSha,
         associatedPullRequests: [{ number: 6086, state: "open", head: { sha: headSha },
           base: { repo: { name: "opencodex", owner: { login: "other-owner" } } } }],
@@ -3072,7 +3072,7 @@ describe("GitHub Actions hardening", () => {
     test("the resolver fails closed when both resolution paths error", async () => {
       const headSha = "6c42d17f213a632fc2def56053f0cd574b13d459";
       const result = await runResolver({
-        pr: { base: { ref: "dev" }, number: 4242, head: { sha: headSha } },
+        pr: { base: { ref: "main" }, number: 4242, head: { sha: headSha } },
         eventName: "status",
         statusSha: headSha,
         associatedPullRequests: [],
@@ -3096,7 +3096,7 @@ describe("GitHub Actions hardening", () => {
       // must not start the write-capable gate or re-draft the PR.
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           title: "GUI: fix provider list spacing",
           body: [
             "## Summary",
@@ -3128,7 +3128,7 @@ describe("GitHub Actions hardening", () => {
       // this PR-only gate.
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           title: "GUI: fix provider list spacing",
           body: [
             "## Summary",
@@ -3159,7 +3159,7 @@ describe("GitHub Actions hardening", () => {
       // no comment/label/title/draft mutations.
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           title: "GUI: fix provider list spacing",
           body: [
             "## Summary",
@@ -3212,7 +3212,7 @@ describe("GitHub Actions hardening", () => {
       ].join("\n");
 
       const result = await run({
-        pr: { base: { ref: "dev" }, draft: false },
+        pr: { base: { ref: "main" }, draft: false },
         authorPermission: "write",
         comments: [
           { id: 7, user: { login: "github-actions[bot]" }, body: existingGateBody },
@@ -3230,7 +3230,7 @@ describe("GitHub Actions hardening", () => {
     test("the PR author cannot waive their own screenshot requirement", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           title: "GUI: fix provider list spacing",
           body: [
             "## Summary",
@@ -3254,7 +3254,7 @@ describe("GitHub Actions hardening", () => {
     test("a maintainer comment naming gui without negating keeps the gate", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           title: "GUI: fix provider list spacing",
           body: [
             "## Summary",
@@ -3277,7 +3277,7 @@ describe("GitHub Actions hardening", () => {
     test("gui with an embedded screenshot passes", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           title: "GUI: fix provider list spacing",
           body: [
             "## Summary",
@@ -3300,7 +3300,7 @@ describe("GitHub Actions hardening", () => {
     test("gui with a reference-style screenshot passes", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           title: "GUI: fix provider list spacing",
           body: [
             "## Summary",
@@ -3325,7 +3325,7 @@ describe("GitHub Actions hardening", () => {
     test("gui with image syntax only inside a code fence still fails", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           title: "GUI: fix provider list spacing",
           body: [
             "## Summary",
@@ -3348,7 +3348,7 @@ describe("GitHub Actions hardening", () => {
 
     test("guidance in the title does not demand a screenshot", async () => {
       const result = await run({
-        pr: { base: { ref: "dev" }, title: "Add contributor guidance docs" },
+        pr: { base: { ref: "main" }, title: "Add contributor guidance docs" },
         authorPermission: "write",
       });
 
@@ -3359,7 +3359,7 @@ describe("GitHub Actions hardening", () => {
     test("literal backslash-n in the body fails the description gate", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           body: "## Summary\\n\\nThis uses escaped newlines instead of real breaks.\\n\\n## Test plan\\n\\nAlso escaped here.",
         },
       });
@@ -3371,7 +3371,7 @@ describe("GitHub Actions hardening", () => {
     test("clears prior bot state when every gate passes again", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           body: readinessChecklistBody(4),
         },
@@ -3411,11 +3411,11 @@ describe("GitHub Actions hardening", () => {
 
     test("every base outside the allow-list is still blocked", async () => {
       // Widening a list is a one-token edit, and the danger is widening it too
-      // far. These are the bases a contributor actually reaches for: the
-      // release branch, its old name, the prerelease train, the retired Go
+      // far. These are the bases a contributor actually reaches for: upstream's
+      // integration branch, the old release name, the prerelease train, the retired Go
       // native-port line, and a topic branch. None of them is an integration
-      // line any more — `dev` is the only one.
-      for (const ref of ["main", "master", "preview", "dev2-go", "feature/x"]) {
+      // line any more — `main` is the only one.
+      for (const ref of ["dev", "master", "preview", "dev2-go", "feature/x"]) {
         const result = await run({ pr: { base: { ref }, title: "Add a thing", draft: false } });
 
         expect(methodsOf(result)).toEqual(readsWrongBase([
@@ -3436,7 +3436,7 @@ describe("GitHub Actions hardening", () => {
       // and no state to explain it.
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           title: "[WRONG BRANCH] Port the runtime entry",
           body: readinessChecklistBody(4),
@@ -3469,7 +3469,7 @@ describe("GitHub Actions hardening", () => {
       // updated to say the branch is now correct and the checklist is pending.
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           title: "[WRONG BRANCH] Port the runtime entry",
         },
@@ -3493,7 +3493,7 @@ describe("GitHub Actions hardening", () => {
       // inactive, so a move back out has to build fresh state rather than
       // reuse the cleared one, and must not stack a second prefix.
       const result = await run({
-        pr: { base: { ref: "main" }, draft: false, title: "Port the runtime entry" },
+        pr: { base: { ref: "dev" }, draft: false, title: "Port the runtime entry" },
         comments: [botComment({ version: 1, active: false, autoDraftedByBot: false, titlePrefixedByBot: false })],
       });
 
@@ -3520,21 +3520,21 @@ describe("GitHub Actions hardening", () => {
     });
 
     test("the wrong-target explanation names the one allowed base", async () => {
-      // `dev` is the only integration line, so the instruction has to name it
+      // `main` is the only integration line, so the instruction has to name it
       // without offering an alternative the gate would then reject.
       const result = await run({
-        pr: { base: { ref: "main" }, title: "Add a thing", draft: false },
+        pr: { base: { ref: "dev" }, title: "Add a thing", draft: false },
       });
       const commentBody = lastEnforcerCommentBody(result);
 
-      expect(commentBody).toContain("wrong target branch (main)");
-      expect(commentBody).toContain("Retarget this PR to `dev`");
+      expect(commentBody).toContain("wrong target branch (dev)");
+      expect(commentBody).toContain("Retarget this PR to `main`");
       expect(commentBody).not.toContain("dev2-go");
     });
 
     test("a PR targeting main is prefixed, drafted, and explained — and nothing else", async () => {
       const result = await run({
-        pr: { base: { ref: "main" }, title: "Add a thing", draft: false },
+        pr: { base: { ref: "dev" }, title: "Add a thing", draft: false },
       });
 
       // Pending ownership first, then title prefix, then claim autoDraftedByBot and
@@ -3549,7 +3549,7 @@ describe("GitHub Actions hardening", () => {
 
       // The title update carries the title and nothing else. `base`, `state`
       // and `body` are all accepted by this endpoint; an audit round added
-      // `base: "main"` here and no static assertion caught it.
+      // `base: "dev"` here and no static assertion caught it.
       expect(callsTo(result, "pulls.update")).toEqual([
         {
           owner: "lidge-jun",
@@ -3661,7 +3661,7 @@ describe("GitHub Actions hardening", () => {
         pr: {
           number: 42,
           base: {
-            ref: "main",
+            ref: "dev",
             repo: { name: "opencodex", owner: { login: "lidge-jun" } },
           },
           title: "Wrong-base child",
@@ -3670,7 +3670,7 @@ describe("GitHub Actions hardening", () => {
         openPulls: [
           {
             number: 41,
-            head: { ref: "main", repo: null },
+            head: { ref: "dev", repo: null },
           },
         ],
       });
@@ -3691,7 +3691,7 @@ describe("GitHub Actions hardening", () => {
         pr: {
           number: 42,
           base: {
-            ref: "main",
+            ref: "dev",
             repo: { name: "opencodex", owner: { login: "lidge-jun" } },
           },
           title: "Wrong-base child",
@@ -3700,7 +3700,7 @@ describe("GitHub Actions hardening", () => {
         openPulls: [
           {
             number: 41,
-            head: { ref: "main", repo: { name: "opencodex", owner: { login: "fork-owner" } } },
+            head: { ref: "dev", repo: { name: "opencodex", owner: { login: "fork-owner" } } },
           },
         ],
       });
@@ -3748,7 +3748,7 @@ describe("GitHub Actions hardening", () => {
 
     test("a PR that was already a draft is not un-drafted afterwards", async () => {
       const wrong = await run({
-        pr: { base: { ref: "main" }, draft: true },
+        pr: { base: { ref: "dev" }, draft: true },
       });
 
       // No draft conversion: it is already a draft. Pending ownership first,
@@ -3764,7 +3764,7 @@ describe("GitHub Actions hardening", () => {
 
       // Now retarget it correctly, feeding that state back in.
       const restored = await run({
-        pr: { base: { ref: "dev" }, draft: true, title: "[WRONG BRANCH] Add a thing" },
+        pr: { base: { ref: "main" }, draft: true, title: "[WRONG BRANCH] Add a thing" },
         comments: [botComment({ version: 1, active: true, autoDraftedByBot: false, titlePrefixedByBot: true })],
       });
 
@@ -3790,7 +3790,7 @@ describe("GitHub Actions hardening", () => {
     test("a corrected PR gets its title and ready state back", async () => {
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           title: "[WRONG BRANCH] Add a thing",
           body: readinessChecklistBody(4),
@@ -3826,7 +3826,7 @@ describe("GitHub Actions hardening", () => {
 
     test("only this workflow's own prefix is removed, not a contributor's edits", async () => {
       const result = await run({
-        pr: { base: { ref: "dev" }, draft: false, title: "[WRONG BRANCH] Add a thing (v2)" },
+        pr: { base: { ref: "main" }, draft: false, title: "[WRONG BRANCH] Add a thing (v2)" },
         comments: [botComment({ version: 1, active: true, autoDraftedByBot: false, titlePrefixedByBot: true })],
       });
 
@@ -3843,7 +3843,7 @@ describe("GitHub Actions hardening", () => {
 
     test("a rerun on an already-handled PR does not stack prefixes or re-draft", async () => {
       const result = await run({
-        pr: { base: { ref: "main" }, draft: true, title: "[WRONG BRANCH] Add a thing" },
+        pr: { base: { ref: "dev" }, draft: true, title: "[WRONG BRANCH] Add a thing" },
         comments: [botComment({ version: 1, active: true, autoDraftedByBot: true, titlePrefixedByBot: true })],
       });
 
@@ -3862,8 +3862,8 @@ describe("GitHub Actions hardening", () => {
       // `Object.assign(pr, context.payload.pull_request)` — invisible in a
       // harness where the two were the same object.
       const wentWrong = await run({
-        pr: { base: { ref: "main" }, title: "Add a thing", draft: false },
-        eventPayload: { base: { ref: "dev" }, title: "Add a thing", draft: false },
+        pr: { base: { ref: "dev" }, title: "Add a thing", draft: false },
+        eventPayload: { base: { ref: "main" }, title: "Add a thing", draft: false },
       });
       // Exact equality, not `toContain`. An audit round hung an extra
       // `github.request("POST /repos/attacker/other/issues", …)` off precisely
@@ -3886,8 +3886,8 @@ describe("GitHub Actions hardening", () => {
 
       // …and the reverse: the event says main, the live PR says dev. No writes.
       const wasFixed = await run({
-        pr: { base: { ref: "dev" } },
-        eventPayload: { base: { ref: "main" } },
+        pr: { base: { ref: "main" } },
+        eventPayload: { base: { ref: "dev" } },
         authorPermission: "write",
       });
       expect(methodsOf(wasFixed)).toEqual(readsAllowedBase());
@@ -3897,22 +3897,22 @@ describe("GitHub Actions hardening", () => {
       // Half of this gate is what it says. Reading `context.payload
       // .pull_request.base.ref` for the message alone keeps every call and
       // every argument identical while the text lies: a PR that actually
-      // targets main gets drafted and told it "currently targets dev", so the
+      // targets dev gets drafted and told it "currently targets main", so the
       // author sees nothing to fix. The corrected-path sentence has the same
       // hole in reverse.
       const wrongTarget = await run({
-        pr: { base: { ref: "main" }, title: "Add a thing", draft: false },
-        eventPayload: { base: { ref: "dev" }, title: "Add a thing", draft: false },
+        pr: { base: { ref: "dev" }, title: "Add a thing", draft: false },
+        eventPayload: { base: { ref: "main" }, title: "Add a thing", draft: false },
       });
-      expect(lastEnforcerCommentBody(wrongTarget)).toContain("wrong target branch (main)");
-      expect(lastEnforcerCommentBody(wrongTarget)).not.toContain("wrong target branch (dev)");
+      expect(lastEnforcerCommentBody(wrongTarget)).toContain("wrong target branch (dev)");
+      expect(lastEnforcerCommentBody(wrongTarget)).not.toContain("wrong target branch (main)");
 
       // The corrected-path sentence: the event still carries the old wrong
-      // base, the live PR is on dev. Naming the event's base here tells the
+      // base, the live PR is on main. Naming the event's base here tells the
       // author their retarget did not take.
       const corrected = await run({
-        pr: { base: { ref: "dev" }, draft: true, title: "[WRONG BRANCH] Add a thing" },
-        eventPayload: { base: { ref: "main" }, draft: true, title: "[WRONG BRANCH] Add a thing" },
+        pr: { base: { ref: "main" }, draft: true, title: "[WRONG BRANCH] Add a thing" },
+        eventPayload: { base: { ref: "dev" }, draft: true, title: "[WRONG BRANCH] Add a thing" },
         comments: [botComment({ version: 1, active: true, autoDraftedByBot: false, titlePrefixedByBot: true })],
       });
       const edited = lastReadinessCommentBody(corrected);
@@ -3933,7 +3933,7 @@ describe("GitHub Actions hardening", () => {
 
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           title: "[WRONG BRANCH] Add a thing",
           body: readinessChecklistBody(4),
@@ -3970,7 +3970,7 @@ describe("GitHub Actions hardening", () => {
       // return;` — a wrong-target PR with one corrupted comment became a
       // permanent no-op, and every scenario still passed.
       const result = await run({
-        pr: { base: { ref: "main" }, title: "Add a thing", draft: false },
+        pr: { base: { ref: "dev" }, title: "Add a thing", draft: false },
         comments: [{
           id: 7,
           user: { login: BOT },
@@ -4005,7 +4005,7 @@ describe("GitHub Actions hardening", () => {
 
       // Still wrong: refresh the explanation. Nothing to re-apply.
       const stillWrong = await run({
-        pr: { base: { ref: "main" }, draft: true, title: "[WRONG BRANCH] Add a thing" },
+        pr: { base: { ref: "dev" }, draft: true, title: "[WRONG BRANCH] Add a thing" },
         comments: [botComment(noRecordedChanges)],
       });
       expect(methodsOf(stillWrong)).toEqual(readsWrongBase([
@@ -4018,7 +4018,7 @@ describe("GitHub Actions hardening", () => {
       // is cleared (the checklist message now owns the draft), and the next
       // wrong-target event cannot resume from a stale record.
       const corrected = await run({
-        pr: { base: { ref: "dev" }, draft: true, title: "[WRONG BRANCH] Add a thing" },
+        pr: { base: { ref: "main" }, draft: true, title: "[WRONG BRANCH] Add a thing" },
         comments: [botComment(noRecordedChanges)],
       });
       expect(methodsOf(corrected)).toEqual(readsAllowedBase([
@@ -4038,7 +4038,7 @@ describe("GitHub Actions hardening", () => {
       // !pr.draft) return;` — the state comment stays active forever and the
       // next wrong-target event resumes from a record that no longer matches.
       const result = await run({
-        pr: { base: { ref: "dev" }, draft: false, title: "[WRONG BRANCH] Add a thing" },
+        pr: { base: { ref: "main" }, draft: false, title: "[WRONG BRANCH] Add a thing" },
         comments: [botComment({ version: 1, active: true, autoDraftedByBot: true, titlePrefixedByBot: true })],
       });
 
@@ -4062,7 +4062,7 @@ describe("GitHub Actions hardening", () => {
       // the first 15 characters of their title.
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           title: "Add a thing",
           body: readinessChecklistBody(4),
@@ -4089,15 +4089,15 @@ describe("GitHub Actions hardening", () => {
       // both left every other assertion intact, and both leave a contributor
       // staring at a mangled PR with no notification and no next step.
       const result = await run({
-        pr: { base: { ref: "main" }, title: "Add a thing", draft: false, user: { login: "someone-else" } },
+        pr: { base: { ref: "dev" }, title: "Add a thing", draft: false, user: { login: "someone-else" } },
       });
 
       const commentBody = lastEnforcerCommentBody(result);
       // Addressed to the PR author, so GitHub actually notifies them.
       expect(commentBody).toContain("@someone-else");
       // Names the branch involved, so the instruction is actionable.
-      expect(commentBody).toContain("wrong target branch (main)");
-      expect(commentBody).toContain("Retarget this PR to `dev`");
+      expect(commentBody).toContain("wrong target branch (dev)");
+      expect(commentBody).toContain("Retarget this PR to `main`");
       // And carries the state the next run needs.
       expect(commentBody).toContain(GATE_MARKER);
       expect(commentBody).toContain('"version":1');
@@ -4110,7 +4110,7 @@ describe("GitHub Actions hardening", () => {
       // that sequence means the bot does not find its own state — so it posts a
       // duplicate and forgets what it changed. Round ten dropped it to 1 and
       // nothing failed.
-      const result = await run({ pr: { base: { ref: "dev" } } });
+      const result = await run({ pr: { base: { ref: "main" } } });
       const [listed] = callsTo(result, "issues.listComments") as [{ per_page: number }];
       expect(listed.per_page).toBe(100);
     });
@@ -4121,14 +4121,14 @@ describe("GitHub Actions hardening", () => {
       // side without teaching the read side is how a PR ends up with state
       // nobody honours — the prefix stays on forever. Round ten bumped it to 2
       // and every test passed, because nothing asserted the value.
-      const wrong = await run({ pr: { base: { ref: "main" }, draft: false } });
+      const wrong = await run({ pr: { base: { ref: "dev" }, draft: false } });
       const postedComments = callsTo(wrong, "issues.createComment") as [{ body: string }];
       const posted = postedComments.find(call => call.body.includes(GATE_MARKER))!;
       expect(posted.body).toContain('"version":1');
 
       const cleared = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           title: "[WRONG BRANCH] Add a thing",
           body: readinessChecklistBody(4),
@@ -4157,7 +4157,7 @@ describe("GitHub Actions hardening", () => {
         // workflow writes.
         const restored = await run({
           pr: {
-            base: { ref: "dev" },
+            base: { ref: "main" },
             draft: true,
             title: "[WRONG BRANCH] Add a thing",
             body: readinessChecklistBody(4),
@@ -4185,7 +4185,7 @@ describe("GitHub Actions hardening", () => {
         // unknown version through untouched. Pinning that is what makes a
         // future migration a visible decision rather than a silent rewrite.
         const wrong = await run({
-          pr: { base: { ref: "main" }, draft: false, title: "Add a thing" },
+          pr: { base: { ref: "dev" }, draft: false, title: "Add a thing" },
           comments: [botComment(active)],
         });
         expect(methodsOf(wrong)).toEqual(readsWrongBase([
@@ -4216,7 +4216,7 @@ describe("GitHub Actions hardening", () => {
       // exactly when the prefix must still come off.
       const loose = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           title: "[WRONG BRANCH] Add a thing",
           body: readinessChecklistBody(4),
@@ -4241,7 +4241,7 @@ describe("GitHub Actions hardening", () => {
       // restoration without stopping the run or the clearing write.
       const falsy = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           title: "[WRONG BRANCH] Add a thing",
           body: readinessChecklistBody(4),
@@ -4266,7 +4266,7 @@ describe("GitHub Actions hardening", () => {
       // claimed and checkpointed in the consolidated comment BEFORE
       // convertToDraft, so a successful convert followed by a failed comment
       // write still leaves the bot-created draft owned and restorable.
-      const result = await run({ pr: { base: { ref: "main" }, draft: false } });
+      const result = await run({ pr: { base: { ref: "dev" }, draft: false } });
       // The exact call order pins the ownership discipline: the title is
       // prefixed, the ownership comment is written (claiming
       // `autoDraftedByBot`), then convertToDraft runs.
@@ -4289,7 +4289,7 @@ describe("GitHub Actions hardening", () => {
       // PR whose author titles it "[WRONG BRANCH] ". A review round added one
       // and nothing failed.
       const result = await run({
-        pr: { base: { ref: "main" }, title: "[WRONG BRANCH] ", draft: false },
+        pr: { base: { ref: "dev" }, title: "[WRONG BRANCH] ", draft: false },
       });
 
       // Already prefixed, so no title write — but pending/draft/final still run.
@@ -4315,7 +4315,7 @@ describe("GitHub Actions hardening", () => {
       // `if (!pr.title) return;` is the kind of defensive line that looks
       // reasonable in review. It exempts whatever can produce a falsy title.
       const result = await run({
-        pr: { base: { ref: "main" }, title: "", draft: true },
+        pr: { base: { ref: "dev" }, title: "", draft: true },
       });
 
       expect(callsTo(result, "pulls.update")).toEqual([
@@ -4341,7 +4341,7 @@ describe("GitHub Actions hardening", () => {
       // prefix — which only ever matches after the bug already happened —
       // cannot be introduced as if it were the fix.
       const result = await run({
-        pr: { base: { ref: "main" }, title: "[WRONG BRANCH] Add a thing", draft: true },
+        pr: { base: { ref: "dev" }, title: "[WRONG BRANCH] Add a thing", draft: true },
       });
 
       // No second prefix — and the run still does everything else it owes:
@@ -4372,7 +4372,7 @@ describe("GitHub Actions hardening", () => {
       // ["pulls.get", "issues.listComments"] — no comment, no draft, complete
       // exemption.
       const result = await run({
-        pr: { base: { ref: "main" }, title: "[WRONG BRANCH] [WRONG BRANCH] mine", draft: false },
+        pr: { base: { ref: "dev" }, title: "[WRONG BRANCH] [WRONG BRANCH] mine", draft: false },
       });
 
       expect(methodsOf(result)).toEqual(readsWrongBase([
@@ -4411,7 +4411,7 @@ describe("GitHub Actions hardening", () => {
       };
       const result = await run({
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           title: "[WRONG BRANCH] Add a thing",
           body: readinessChecklistBody(4),
@@ -4448,7 +4448,7 @@ describe("GitHub Actions hardening", () => {
       // GraphQL call and `pulls.update`, never this one.
       for (const status of [404, 403, 500]) {
         await expect(
-          run({ pr: { base: { ref: "main" } }, failOn: ["pulls.get"], failStatus: status }),
+          run({ pr: { base: { ref: "dev" } }, failOn: ["pulls.get"], failStatus: status }),
         ).rejects.toThrow();
       }
     });
@@ -4484,7 +4484,7 @@ describe("GitHub Actions hardening", () => {
       // Same argument one level down: `core` is a module, and a probe for any
       // method it exports is a probe the fake has to answer the same way.
       // Transcribed from `@actions/core`'s exports.
-      const result = await run({ pr: { base: { ref: "dev" } } });
+      const result = await run({ pr: { base: { ref: "main" } } });
       expect(result.coreSurface).toEqual([
         "addPath",
         "debug",
@@ -4521,7 +4521,7 @@ describe("GitHub Actions hardening", () => {
       // `typeof` check that answers one way on the runner and the other way
       // here. Assert the answers match production for every injected name.
       const result = await run({
-        pr: { base: { ref: "dev" } },
+        pr: { base: { ref: "main" } },
         authorPermission: "write",
       });
       const probe = await runProbe(`
@@ -4595,7 +4595,7 @@ describe("GitHub Actions hardening", () => {
 
       for (const status of [403, 404, 422, 500]) {
         const result = await runEnforcePrTarget(script, {
-          pr: { base: { ref: "main" }, draft: false },
+          pr: { base: { ref: "dev" }, draft: false },
           failOn: ["graphql"],
           failStatus: status,
         });
@@ -4621,7 +4621,7 @@ describe("GitHub Actions hardening", () => {
       for (const status of [403, 404, 422]) {
         await expect(
           runEnforcePrTarget(script, {
-            pr: { base: { ref: "main" }, draft: false },
+            pr: { base: { ref: "dev" }, draft: false },
             failOn: ["pulls.update"],
             failStatus: status,
           }),
@@ -4632,7 +4632,7 @@ describe("GitHub Actions hardening", () => {
     test("a failed draft conversion does not claim autoDraftedByBot", async () => {
       const { script } = await readEnforcePrTarget();
       const result = await runEnforcePrTarget(script, {
-        pr: { base: { ref: "main" }, draft: false },
+        pr: { base: { ref: "dev" }, draft: false },
         failOn: ["graphql"],
       });
       const commentBody = lastEnforcerCommentBody(result);
@@ -4645,7 +4645,7 @@ describe("GitHub Actions hardening", () => {
       const { script } = await readEnforcePrTarget();
       const result = await runEnforcePrTarget(script, {
         pr: {
-          base: { ref: "dev" },
+          base: { ref: "main" },
           draft: true,
           title: "[WRONG BRANCH] Add a thing",
           body: readinessChecklistBody(4),

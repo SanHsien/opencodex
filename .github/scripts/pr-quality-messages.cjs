@@ -329,7 +329,7 @@ function buildClaimCheckNotice(violations, _liveHeadSha) {
   for (const code of violations) {
     if (code === "latest_dev") {
       lines.push(
-        `The PR is more than ${READINESS_LATEST_DEV_BEHIND_MAX} commits behind ${inlineCode("dev")}; the **latest dev** box has been unticked.`
+        `The PR is more than ${READINESS_LATEST_DEV_BEHIND_MAX} commits behind ${inlineCode("main")}; the **latest dev** box has been unticked.`
       );
     }
   }

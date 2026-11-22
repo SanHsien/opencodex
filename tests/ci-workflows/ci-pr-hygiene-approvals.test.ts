@@ -131,7 +131,7 @@ async function runHygiene(options: {
             body: "",
             user: { login: "contributor" },
             head: { sha: (lastHead = headReads.shift() ?? lastHead) },
-            base: { ref: "dev" },
+            base: { ref: "main" },
             labels: [...labels].map(name => ({ name })),
           });
         },
@@ -156,7 +156,7 @@ async function runHygiene(options: {
   const context = {
     eventName: "pull_request_target",
     repo: { owner: "lidge-jun", repo: "opencodex" },
-    payload: { action: options.action, pull_request: { number: 42, base: { ref: "dev" } } },
+    payload: { action: options.action, pull_request: { number: 42, base: { ref: "main" } } },
   };
   let error: unknown = null;
   try {
@@ -329,7 +329,7 @@ describe("pr-hygiene head-bound approvals", () => {
     const gateRun = await runEnforcePrTarget(
       workflowScript("enforce-pr-target.yml", "enforce-target", "Enforce PR target and description"),
       {
-        pr: { base: { ref: "dev" }, draft: true },
+        pr: { base: { ref: "main" }, draft: true },
         labels: ["suppression-approved"],
         files: [{ filename: crafted, patch: "+// @ts-ignore" }],
         comments: first.comments,
@@ -465,7 +465,7 @@ describe("enforce gate reads the hygiene head binding", () => {
   const gateScript = () => workflowScript("enforce-pr-target.yml", "enforce-target", "Enforce PR target and description");
   async function gate(options: { labels: string[]; record?: string; failOn?: string[]; issueEvents?: Array<{ event: string }> }) {
     return runEnforcePrTarget(gateScript(), {
-      pr: { base: { ref: "dev" }, draft: true },
+      pr: { base: { ref: "main" }, draft: true },
       labels: options.labels,
       files: [{ filename: "src/feature.ts", patch: "+b" }],
       comments: options.record ? [{ ...gateComment([options.record]), updated_at: "2026-10-25T00:00:00Z" }] : [],
@@ -497,7 +497,7 @@ describe("enforce gate reads the hygiene head binding", () => {
 
   test("a maintainer PR whose files were listed at a newer head does not clear the failure", async () => {
     const result = await runEnforcePrTarget(gateScript(), {
-      pr: { base: { ref: "dev" }, draft: false },
+      pr: { base: { ref: "main" }, draft: false },
       authorPermission: "write",
       labels: [APPROVAL],
       files: [{ filename: "src/feature.ts", patch: "+b" }],
@@ -523,7 +523,7 @@ describe("approval record survives comment rewrites", () => {
   test("a gate rebuild keeps the record, so the next hygiene run keeps a current approval", async () => {
     const existing = gateComment(["✅ **Deterministic PR hygiene checks passed.**", recordLine(HARNESS_HEAD, 0)]);
     const gateRun = await runEnforcePrTarget(gateScript(), {
-      pr: { base: { ref: "dev" }, draft: true },
+      pr: { base: { ref: "main" }, draft: true },
       labels: [APPROVAL],
       files: [{ filename: "src/feature.ts", patch: "+b" }],
       comments: [existing],
@@ -574,7 +574,7 @@ describe("gate preservation ignores marker text in echoed paths", () => {
     const gateRun = await runEnforcePrTarget(
       workflowScript("enforce-pr-target.yml", "enforce-target", "Enforce PR target and description"),
       {
-        pr: { base: { ref: "dev" }, draft: true },
+        pr: { base: { ref: "main" }, draft: true },
         // new_suppression echoes this path into the rebuilt gate body.
         files: [{ filename: "src/pr-hygiene-block.ts", patch: "+// @ts-ignore" }],
         comments: [existing],

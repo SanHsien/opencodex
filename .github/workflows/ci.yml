@@ -74,7 +74,7 @@ on:
   # Nightly safety net. The Windows shards run on a pull request only when the
   # changes job judges it Windows-sensitive, so anything that slips past that
   # filter must still be caught within a day: a scheduled run requests the full
-  # lane=all matrix (nine Windows shards).
+  # lane=all matrix (fourteen Windows shards).
   #
   # GitHub runs schedules from the DEFAULT branch, which is main, so this
   # trigger activates only once this file reaches main by promotion, and the
@@ -221,7 +221,7 @@ jobs:
       # skipping the check it selects.
       setup_action: ${{ steps.narrow.outputs.setup_action }}
       remote_helper: ${{ steps.narrow.outputs.remote_helper }}
-      # Whether this pull request needs the nine Windows shards: the windows path
+      # Whether this pull request needs the fourteen Windows shards: the windows path
       # filter below OR an added src/tests line naming a Windows marker. Computed
       # by scripts/ci/windows-sensitive-diff.sh, which validates its input and
       # treats the diff as data.
@@ -335,7 +335,7 @@ jobs:
               - 'native/remote-workspace-helper/**'
               - 'native/ocx-child/**'
               - 'tests/fixtures/link/ocx-child-conformance.json'
-            # Paths whose change selects the nine Windows suite shards on a pull
+            # Paths whose change selects the fourteen Windows suite shards on a pull
             # request. These carry the Windows service, update, shim, intercept,
             # ACL and process code, and the harness every Windows shard runs.
             # scripts/ci/windows-sensitive-diff.sh adds the content markers.
@@ -407,7 +407,7 @@ jobs:
           PATH_SELECTED: ${{ steps.filter.outputs.windows }}
         run: bash scripts/ci/windows-sensitive-diff.sh
 
-      # A scheduled run starts from main's head. Resolve dev ONCE so the nine
+      # A scheduled run starts from main's head. Resolve dev ONCE (this fork has none and falls back to main) so the fourteen
       # Windows shards and every other job test one commit,
       # however long the queue between them. contents: read already covers it.
       - name: Resolve the commit a scheduled run tests
@@ -819,7 +819,7 @@ jobs:
   # aggregate reported success while nothing had read the change (#5001).
   #
   # Running the gate directly here, rather than adding `structure/**` to `ci`,
-  # keeps a prose edit from starting nine Windows shards for
+  # keeps a prose edit from starting fourteen Windows shards for
   # a check that takes seconds. It runs whenever `structure/` changes, including
   # alongside a `src/` change where the suite covers it too; a duplicate of a
   # seconds-long check is not worth a condition that could be wrong.
@@ -1077,7 +1077,7 @@ jobs:
             windows=requested
           elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             # release-gates requests no suite.
-            # Only the default/all lane requests the nine Windows suite shards.
+            # Only the default/all lane requests the fourteen Windows suite shards.
             if [ -z "$LANE" ] || [ "$LANE" = "all" ]; then
               windows=requested
             fi

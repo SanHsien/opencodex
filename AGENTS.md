@@ -412,7 +412,8 @@ is ordinary maintenance — open it as a normal pull request and name the source
 commits in the description.
 
 The **`enforce-target`** CI check rejects pull requests whose base is not
-**`dev`** (stacked children excepted), and rejects empty, thin, or malformed
+**`main`** in this fork (upstream: `dev`; stacked children excepted; the workflow only
+runs on `lidge-jun/opencodex`, so it is dormant here), and rejects empty, thin, or malformed
 descriptions. If changed paths include files under
 `gui/`, include a screenshot of the UI change in the description; the check
 re-runs on description edits until the screenshot is present. Drag the image

@@ -146,7 +146,7 @@ describe("author-applied policy migration with durable re-attestation", () => {
     const result = await runEnforcePrTarget(script, {
       pr: { body: body(), draft: true, head: { sha: HEAD }, updated_at: T4 },
       eventAction: "edited", previousBody: body(CURRENT, 0), comments: [cleared], commentUpdatedAt: T5,
-      compareByBasehead: { [`dev...${HEAD}`]: { ahead_by: 0, behind_by: 11 } },
+      compareByBasehead: { [`main...${HEAD}`]: { ahead_by: 0, behind_by: 11 } },
     });
     expect(pending(saved(result, T5)).phase).toBe("await-clear");
     expect(bodyWrites(result)).toEqual([]);
@@ -200,7 +200,7 @@ describe("reattest mutation failures and authoritative readback", () => {
 
   test("pending wrong-base evaluation cannot report a successful quality gate", async () => {
     const result = await runEnforcePrTarget(script, {
-      pr: { body: body(OLD), draft: true, base: { ref: "main" }, head: { sha: HEAD } }, commentUpdatedAt: T1,
+      pr: { body: body(OLD), draft: true, base: { ref: "dev" }, head: { sha: HEAD } }, commentUpdatedAt: T1,
     });
     expect(result.warnings.some(w => w.startsWith("setFailed:") && w.includes("re-attestation is pending"))).toBe(true);
     expect(bodyWrites(result)).toEqual([]);

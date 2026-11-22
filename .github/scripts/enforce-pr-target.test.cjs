@@ -180,16 +180,16 @@ describe("enforce-pr-target workflow", () => {
     //
     // `status` has no pull_request payload and sources from the default branch
     // that supplied the privileged workflow. Every pull_request event resolves
-    // to `dev`, the only integration branch.
+    // to `main`, this fork's only integration branch.
     //
     // Exact equality, not fragment matching: separate checks for `status` and
-    // `dev` would both pass with the operator grouping wrong or a surviving
+    // `main` would both pass with the operator grouping wrong or a surviving
     // `base.sha` fallback.
     const ref = checkoutStep.match(/^\s*ref:\s*(.+)$/m)?.[1];
     assert.ok(ref, "trusted checkout must declare ref");
     assert.equal(
       ref.replace(/\s+/g, " ").trim(),
-      "${{ github.event_name == 'status' && github.event.repository.default_branch || 'dev' }}",
+      "${{ github.event_name == 'status' && github.event.repository.default_branch || 'main' }}",
     );
     assert.doesNotMatch(ref, /base\.sha|head\.(?:sha|ref)/);
     // Pinning the checkout ref only gates one step. A later `run:` or
@@ -222,7 +222,7 @@ describe("enforce-pr-target workflow", () => {
     const checkouts = workflow.match(/uses:\s*actions\/checkout@[\s\S]*?(?=\n {6}- name:|$)/g) ?? [];
     for (const step of checkouts) {
       const stepRef = (step.match(/^\s*ref:\s*(.+)$/m)?.[1] ?? "").replace(/\s+/g, " ").trim();
-      assert.equal(stepRef, "${{ github.event_name == 'status' && github.event.repository.default_branch || 'dev' }}", "every checkout must use the trusted ref");
+      assert.equal(stepRef, "${{ github.event_name == 'status' && github.event.repository.default_branch || 'main' }}", "every checkout must use the trusted ref");
       assert.doesNotMatch(step, /repository:/, "a checkout must not retarget its repository");
     }
     // Checkout is not the only way to obtain PR-controlled code. A `run:` step

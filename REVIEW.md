@@ -1087,3 +1087,7 @@ Codex（gpt-6.1-sol，唯讀）覆核 ensure 並行修正與「只有 ctime 變�
 | ocx-child `owner_link`「the in-use lock file stays so no relay can lock a fresh one during a purge」 | nightly 44840597638（remote helper ubuntu-latest） | `fs::copy` 種下的 binary 在同一 test process 另一執行緒 fork 時繼承了寫入 fd，exec 前那段時間啟動種下的檔會得到 ETXTBSY | 新增 `spawn_retrying_text_busy`，只對 `ExecutableFileBusy` 短暫重試（其他錯誤立即回傳），用在 `spawn_with_creds` 與兩個直接啟動種下 binary 的測試；24 pass |
 
 **沒修、已列 ROADMAP**：44840597638 另有 `translated-json: origin/dev rows 97-112` 超過 25 秒內部期限（windows 1/14）與 `restarted Windows admission fences … installer Job` 的 `probe(alias)` 回 false（windows 5/14），兩者之後的全量都沒再出現，本輪沒有重現證據可修。
+
+## 2026-11-26：Windows 本機補驗原生接管殘留測試
+
+基準 `f2c0e4398b9ec34705285e2a90bc3b1bce6d39cb`，Bun 1.4.5。`%LOCALAPPDATA%` 的原生解析路徑和環境變數一致，未指向 MSIX 的 `LocalCache`。執行 `bun test tests/codex-integration/codex-native-residue.test.ts`，86 項通過、2 項依環境略過、0 失敗（exit 0）。兩個略過項是 EACCES 與無法解析的符號連結。先前因 coordinator 路徑回 `unavailable` 的情境在這次執行通過。

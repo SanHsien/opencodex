@@ -1091,3 +1091,7 @@ Codex（gpt-6.1-sol，唯讀）覆核 ensure 並行修正與「只有 ctime 變�
 ## 2026-11-26：Windows 本機補驗原生接管殘留測試
 
 基準 `f2c0e4398b9ec34705285e2a90bc3b1bce6d39cb`，Bun 1.4.5。`%LOCALAPPDATA%` 的原生解析路徑和環境變數一致，未指向 MSIX 的 `LocalCache`。執行 `bun test tests/codex-integration/codex-native-residue.test.ts`，86 項通過、2 項依環境略過、0 失敗（exit 0）。兩個略過項是 EACCES 與無法解析的符號連結。先前因 coordinator 路徑回 `unavailable` 的情境在這次執行通過。
+
+## 2026-11-26：Windows overflow 切片逾時修正回註
+
+修正 commit `ebe7760f0a`（2026-11-26）。第 97–112 列在本機先重現 25 秒子行程逾時。隔離量測顯示載入約 30.1 秒、整個子行程約 40.4 秒。改用既有 Windows 預算，保留終止與清理時間後，第 81–96、97–112 列與 13 項退場行為測試均通過；詳見 `docs/fork/DECISIONS.md`。同輪非虛擬化 Windows 另補跑 installer 與 descendant 的 junction 別名探測，兩案通過，未重現先前的偶發失敗。

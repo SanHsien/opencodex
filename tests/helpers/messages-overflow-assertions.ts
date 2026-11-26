@@ -150,7 +150,10 @@ export function registerMessagesOverflowRows(lanes: readonly Row["lane"][]) {
           const output = join(scratch, "head.json");
           const child = Bun.spawn([process.execPath, helperPath("messages-overflow-differential.ts"), "head", scratch, output, lane, String(offset), String(sliceSize)], { cwd: repoRoot(), env: { ...process.env, HOME: scratch, USERPROFILE: scratch, TEMP: join(scratch, "tmp"), TMP: join(scratch, "tmp"), TMPDIR: join(scratch, "tmp"), OPENCODEX_HOME: join(scratch, "ocx"), CODEX_HOME: join(scratch, "codex"), CODEX_SQLITE_HOME: join(scratch, "codex"), OCX_OWNER_REGISTRY_DIR: join(scratch, "ocx", "ocx-homes"), CLAUDE_CONFIG_DIR: join(scratch, "claude"), GROK_HOME: join(scratch, "grok") }, stdout: "pipe", stderr: "pipe" });
           safeToRemove = false;
-          const { exit, stdout, stderr } = await collectOverflowChild(child, process.platform === "win32" ? started + 25_000 : null);
+          // A cold import can take longer than 25s before the child evaluates its first row.
+          // Leave 10s of the enclosing Windows test budget for exit and scratch cleanup.
+          const deadline = process.platform === "win32" ? started + COLD_SPAWN_BUDGET_MS - 10_000 : null;
+          const { exit, stdout, stderr } = await collectOverflowChild(child, deadline);
           if (exit !== 0) throw new Error(`Head slice exited ${exit}\n${stdout}\n${stderr}`);
           const result = JSON.parse(readFileSync(output, "utf8")) as { rows: Row[]; fixtureAsyncSpawnsDrained?: boolean };
           if (result.fixtureAsyncSpawnsDrained !== true) throw new Error("Head slice did not confirm fixture subprocess cleanup");

@@ -434,3 +434,7 @@ opencodex 是獨立的社群維護專案，**與 OpenAI、Anthropic 或其他任
 ## 授權
 
 MIT
+
+---
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/SanHsien)

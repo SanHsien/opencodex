@@ -1819,3 +1819,9 @@ Windows 服務停止路徑的實機條件列入 `ROADMAP.md`：`ocx service stop
 ## 2026-12-09：Kimi 月額度測試的 reset 時間改成相對現在
 
 `tests/providers/kimi-monthly-quota.test.ts` 的 `resetAt` 寫死 `2026-12-01T00:00:00Z`，過期後月視窗消失，Windows 分片 6/14 的三個 `passive Kimi report and account pool preserve currentness after {unchanged,selection,aba}` 自 2026-11-30 起每天排程都紅（本機重現同三項）。改成 `Date.now()` 往後 30 天（取整到秒）。改的是上游檔案，只動這一行常數；上游若自己改成相對時間就採用上游版本。分片 12/14 的 Mistral／`standalone binds proof` 逾時是另一個不穩定失敗（icacls 停滯），本次未處理。
+
+## 2026-12-09：CodeQL 告警 #665、#666 駁回（`false positive`）
+
+- **#666（`src/codex/warmup.ts`）**：暖機請求把使用者自己存的 access token 送到寫死的常數 `CODEX_RESPONSES_URL`；來自認證檔的只有憑證，目的地是硬編碼。
+- **#665（`src/client/link-relay-transport.ts`）**：relay 傳輸層經已認證連線，把使用者自己的請求送到配對時選定的 Home；目的地是配對位址，不是可被攻擊者控制的檔案資料。
+- **未處理**：`desktop/src-tauri/Cargo.lock` 的 `cookie`（Dependabot，中，修補版 0.18.3）——本機沒有 Rust 工具鏈（`cargo` 不在 PATH），無法驗證 Tauri 建置，所以不手改鎖檔；等有 cargo 的環境或 Dependabot PR。

@@ -69,7 +69,9 @@ function mockUsage(payload: unknown, url = "https://api.kimi.com/coding/v1/usage
   }) as typeof fetch;
 }
 
-const resetAt = "2026-12-01T00:00:00Z";
+// Always in the future: a fixed past date makes the monthly window expire and the passive-currentness
+// cases lose their window (this literal went stale on 2026-11-30/12-01 and broke Windows CI shard 6/14).
+const resetAt = new Date(Math.ceil((Date.now() + 30 * 86_400_000) / 1000) * 1000).toISOString();
 const monthlyRow = { used_ratio: 0.375, reset_at: resetAt };
 
 async function saveKimiFixture(): Promise<void> {

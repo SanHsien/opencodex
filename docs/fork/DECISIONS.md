@@ -1815,3 +1815,7 @@ Windows 服務停止路徑的實機條件列入 `ROADMAP.md`：`ocx service stop
 
 `translated-json` 第 97–112 列在本機重現 `overflow child exceeded its internal deadline`（約 25 秒）。用隔離的暫存目錄量同一個子行程，開始執行案例前花約 30.1 秒，16 列跑完約 40.4 秒，背景與 ACL 清理約 13 毫秒。舊的 25 秒上限在這次甚至不夠載入測試。Windows 子行程改以既有的 90 秒外層測試預算扣 10 秒作期限，保留原切片、斷言與逾時的終止及等待清理。變更後本機第 81–96 列約 40.6 秒通過，第 97–112 列約 10.7 秒通過。
 
+
+## 2026-12-09：Kimi 月額度測試的 reset 時間改成相對現在
+
+`tests/providers/kimi-monthly-quota.test.ts` 的 `resetAt` 寫死 `2026-12-01T00:00:00Z`，過期後月視窗消失，Windows 分片 6/14 的三個 `passive Kimi report and account pool preserve currentness after {unchanged,selection,aba}` 自 2026-11-30 起每天排程都紅（本機重現同三項）。改成 `Date.now()` 往後 30 天（取整到秒）。改的是上游檔案，只動這一行常數；上游若自己改成相對時間就採用上游版本。分片 12/14 的 Mistral／`standalone binds proof` 逾時是另一個不穩定失敗（icacls 停滯），本次未處理。

@@ -1825,3 +1825,13 @@ Windows 服務停止路徑的實機條件列入 `ROADMAP.md`：`ocx service stop
 - **#666（`src/codex/warmup.ts`）**：暖機請求把使用者自己存的 access token 送到寫死的常數 `CODEX_RESPONSES_URL`；來自認證檔的只有憑證，目的地是硬編碼。
 - **#665（`src/client/link-relay-transport.ts`）**：relay 傳輸層經已認證連線，把使用者自己的請求送到配對時選定的 Home；目的地是配對位址，不是可被攻擊者控制的檔案資料。
 - **未處理**：`desktop/src-tauri/Cargo.lock` 的 `cookie`（Dependabot，中，修補版 0.18.3）——本機沒有 Rust 工具鏈（`cargo` 不在 PATH），無法驗證 Tauri 建置，所以不手改鎖檔；等有 cargo 的環境或 Dependabot PR。
+
+## 2026-12-10：Mistral reset identity 測試的 deadline 改成相對現在（更正 12-09 的歸因）
+
+`tests/usage/mistral-budget-reset-identity.test.ts` 把 `reset_at` 寫死成 `2026-12-01T00:00:00Z`（另有 `2027-01-01`、`2027-02-01`、`2027-06-01`）。「surprise reset」的定義是在 deadline **之前**觀察到用量下降；牆上時間越過 2026-12-01 後，同樣的下降被判成 `scheduled`，四項在 Windows 分片 12/14 變紅：`a reset baseline survives an unknown budget window with the same deadline`、`an unknown budget whose deadline moved does not reuse the old baseline`、`an unknown window retains its matching fixture clock and baseline`、`a measured drop with the same deadline is still a surprise reset after an unknown window`。
+
+證據：run 46607800469（2026-12-01）、47999323767（12-08）、48497051040（12-10）的 12/14 都是這四項；本機 `bun test` 該檔在修正前 4 fail，修正後 13 pass。這是確定性的時間炸彈，**不是**不穩定失敗；12-09 那則 Kimi 紀錄把「分片 12/14 的 Mistral／`standalone binds proof` 逾時」併為「icacls 停滯」是錯的——兩者要分開：Mistral 是寫死日期（本則），`standalone binds proof to the final provider destination` 才是偶發逾時（見下）。
+
+修正（只動測試，不動產品碼）：檔內以 `Date.now()` 往後 30／60／90／180 天（取整到秒）定義 `DEADLINE_NEAR`／`NEXT`／`THEN`／`FAR`，保持原本的先後順序；`tests/fixtures/mistral-budget.json` 的字面 `reset_at` 是另一個測試檔也在用的共用 fixture，不改，改在本檔把它覆寫成 `DEADLINE_NEAR`（有一個案例刻意省略 `reset_at`，期待沿用 fixture 的 deadline，兩者必須同一個值）。順手排除了 `2027-01-01` 這一顆更近的炸彈（約 3 週後）。改的是上游檔案；上游若自己改成相對時間就採用上游版本。
+
+**未處理（沒有可證實的根因）**：`standalone binds proof to the final provider destination`（`tests/codex-integration/codex-launcher-endpoint.test.ts`，預設 5 秒逾時）在 run 48222978947（12-09）曾在 12/14 以 5548ms 逾時；同一測試在 run 48497051040 為 1619ms 通過、同檔的 `direct client requires its own listener proof` 為 1541ms。測試經 `makeCodexLaunchFixturePrivate` 起一個 PowerShell 設 ACL，加上 fixture 位置探測也各起一個，耗時約 1.5 秒，偶發拉長到 3.5 倍符合冷啟動／防毒掃描停滯，但目前只有一次逾時的紀錄，沒有量到停在哪一步，所以不加大逾時也不加重試。觸發重看：同一測試再逾時時，先在該測試內記下 `makeCodexLaunchFixturePrivate` 與 `fixtureLocation` 各自耗時再判斷。另一個單次紀錄：run 47999323767 的 10/14 `async reconciliation publication failure fences: harden`（11.7 秒），之後沒再出現。

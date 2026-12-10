@@ -18,9 +18,34 @@ import {
 } from "../../src/quota/reset-seen-store";
 import { providerWindowObservations } from "../../src/quota/window-mapping";
 import { quotaAccountTag, type QuotaResetEvent } from "../../src/quota/reset-detector";
-import budget from "../fixtures/mistral-budget.json";
+import budgetFixture from "../fixtures/mistral-budget.json";
 import subscription from "../fixtures/mistral-subscription.json";
 import { removeTreeWithRetry } from "../helpers/remove-tree";
+
+// Reset deadlines are offsets from the moment the file loads, not calendar dates. A
+// "surprise" reset is a drop observed *before* the reported deadline; with a literal
+// date these cases silently became "scheduled" once the wall clock passed it
+// (2026-12-01 did exactly that on the nightly Windows run). The order near < next <
+// then < far is what the cases rely on.
+const DAY_MS = 86_400_000;
+function deadlineInDays(days: number): string {
+  const seconds = Math.floor((Date.now() + days * DAY_MS) / 1000);
+  return new Date(seconds * 1000).toISOString().replace(".000Z", "Z");
+}
+const DEADLINE_NEAR = deadlineInDays(30);
+const DEADLINE_NEXT = deadlineInDays(60);
+const DEADLINE_THEN = deadlineInDays(90);
+const DEADLINE_FAR = deadlineInDays(180);
+
+// The fixture file carries a literal reset_at that has since passed. Cases that omit
+// reset_at on purpose ("the helper retains the fixture deadline") need the fixture's
+// deadline to be the same moving DEADLINE_NEAR the other readings use.
+const budget = {
+  ...budgetFixture,
+  reset_at: DEADLINE_NEAR,
+  api_budget: { ...budgetFixture.api_budget, reset_at: DEADLINE_NEAR },
+  vibe_budget: { ...budgetFixture.vibe_budget, reset_at: DEADLINE_NEAR },
+};
 
 const originalFetch = globalThis.fetch;
 const originalHome = process.env.OPENCODEX_HOME;
@@ -73,7 +98,7 @@ afterEach(() => {
 
 describe("Mistral reset identity", () => {
   test("a reset baseline survives an unknown budget window with the same deadline", async () => {
-    serveBudget(90, "2026-12-01T00:00:00Z");
+    serveBudget(90, DEADLINE_NEAR);
     expect((await fetchProviderQuotaReports(mistralConfig("k1"), true)).reports).toHaveLength(1);
     await flushProviderQuotaObservationsForTests();
     events = [];
@@ -81,8 +106,8 @@ describe("Mistral reset identity", () => {
     // leave the observation with no measured window at all, which the observer treats as
     // nothing to observe rather than as a snapshot that retires every baseline.
     globalThis.fetch = (async input => Response.json(String(input).endsWith("/subscription") ? subscription : {
-      api_budget: { ...budget.api_budget, usage_percentage: undefined, initial_budget: 0, reset_at: "2026-12-01T00:00:00Z" },
-      vibe_budget: { ...budget.vibe_budget, usage_percentage: 90, reset_at: "2026-12-01T00:00:00Z" },
+      api_budget: { ...budget.api_budget, usage_percentage: undefined, initial_budget: 0, reset_at: DEADLINE_NEAR },
+      vibe_budget: { ...budget.vibe_budget, usage_percentage: 90, reset_at: DEADLINE_NEAR },
     })) as typeof fetch;
     const unknown = await fetchProviderQuotaReports(mistralConfig("k1"), true);
     await flushProviderQuotaObservationsForTests();
@@ -91,7 +116,7 @@ describe("Mistral reset identity", () => {
     // The API budget is measured again under the deadline it kept through the unknown window.
     // A retained baseline compares 90% against the new reading; a discarded one starts fresh
     // and stays silent, so this drop is the observable difference.
-    serveBudget(20, "2026-12-01T00:00:00Z");
+    serveBudget(20, DEADLINE_NEAR);
     await fetchProviderQuotaReports(mistralConfig("k1"), true);
     await flushProviderQuotaObservationsForTests();
     expect(events.map(event => [event.window, event.kind, event.percentBefore, event.percentAfter])).toEqual([
@@ -101,31 +126,31 @@ describe("Mistral reset identity", () => {
   });
 
   test("an unknown budget whose deadline moved does not reuse the old baseline", async () => {
-    serveBudget(90, "2026-12-01T00:00:00Z");
+    serveBudget(90, DEADLINE_NEAR);
     await fetchProviderQuotaReports(mistralConfig("k1"), true);
     await flushProviderQuotaObservationsForTests();
     events = [];
     globalThis.fetch = (async input => Response.json(String(input).endsWith("/subscription") ? subscription : {
-      api_budget: { ...budget.api_budget, initial_budget: 0, reset_at: "2027-06-01T00:00:00Z" },
-      vibe_budget: { ...budget.vibe_budget, usage_percentage: 90, reset_at: "2026-12-01T00:00:00Z" },
+      api_budget: { ...budget.api_budget, initial_budget: 0, reset_at: DEADLINE_FAR },
+      vibe_budget: { ...budget.vibe_budget, usage_percentage: 90, reset_at: DEADLINE_NEAR },
     })) as typeof fetch;
     const moved = await fetchProviderQuotaReports(mistralConfig("k1"), true);
     await flushProviderQuotaObservationsForTests();
     expect(events).toEqual([]);
     expect(moved.reports[0]?.quota.unknownBudgetWindows).toEqual([
-      { label: "API budget (EDU)", resetAt: Date.UTC(2027, 5, 1) },
+      { label: "API budget (EDU)", resetAt: Date.parse(DEADLINE_FAR) },
     ]);
     // The API budget returns under its moved deadline. Its old baseline identified the old
     // deadline, so it is not reused: this reading starts a new baseline and claims nothing.
     globalThis.fetch = (async input => Response.json(String(input).endsWith("/subscription") ? subscription : {
-      api_budget: { ...budget.api_budget, usage_percentage: 20, reset_at: "2027-06-01T00:00:00Z" },
-      vibe_budget: { ...budget.vibe_budget, usage_percentage: 90, reset_at: "2026-12-01T00:00:00Z" },
+      api_budget: { ...budget.api_budget, usage_percentage: 20, reset_at: DEADLINE_FAR },
+      vibe_budget: { ...budget.vibe_budget, usage_percentage: 90, reset_at: DEADLINE_NEAR },
     })) as typeof fetch;
     await fetchProviderQuotaReports(mistralConfig("k1"), true);
     await flushProviderQuotaObservationsForTests();
     expect(events).toEqual([]);
     // A later drop compares against that new baseline, which is the only reading retained.
-    serveBudget(1, "2027-06-01T00:00:00Z");
+    serveBudget(1, DEADLINE_FAR);
     await fetchProviderQuotaReports(mistralConfig("k1"), true);
     await flushProviderQuotaObservationsForTests();
     // Vibe was last measured at 90% (its unknown-window reading kept that percent), so it
@@ -137,14 +162,14 @@ describe("Mistral reset identity", () => {
   });
 
   test("a credential rotation neither inherits nor emits the previous key's baseline", async () => {
-    serveBudget(90, "2026-12-01T00:00:00Z");
+    serveBudget(90, DEADLINE_NEAR);
     await fetchProviderQuotaReports(mistralConfig("first-credential"), true);
     await flushProviderQuotaObservationsForTests();
-    serveBudget(20, "2027-01-01T00:00:00Z");
+    serveBudget(20, DEADLINE_NEXT);
     await fetchProviderQuotaReports(mistralConfig("second-credential"), true);
     await flushProviderQuotaObservationsForTests();
     expect(events).toEqual([]);
-    serveBudget(1, "2027-02-01T00:00:00Z");
+    serveBudget(1, DEADLINE_THEN);
     await fetchProviderQuotaReports(mistralConfig("second-credential"), true);
     await flushProviderQuotaObservationsForTests();
     expect(events.map(event => [event.window, event.percentBefore, event.percentAfter])).toEqual([
@@ -160,19 +185,19 @@ describe("Mistral reset identity", () => {
       setPassword: () => {},
       deletePassword: () => true,
     }));
-    serveBudget(95, "2026-12-01T00:00:00Z");
+    serveBudget(95, DEADLINE_NEAR);
     await fetchProviderQuotaReports(mistralConfig("keychain:mistral"), true);
     await flushProviderQuotaObservationsForTests();
     stored = "keychain-credential-b";
     invalidateResolvedProviderKeyCache();
-    serveBudget(3, "2027-01-01T00:00:00Z");
+    serveBudget(3, DEADLINE_NEXT);
     await fetchProviderQuotaReports(mistralConfig("keychain:mistral"), true);
     await flushProviderQuotaObservationsForTests();
     expect(events).toEqual([]);
   });
 
   test("a transient refresh keeps the previous baseline instead of re-baselining", async () => {
-    serveBudget(90, "2026-12-01T00:00:00Z");
+    serveBudget(90, DEADLINE_NEAR);
     await fetchProviderQuotaReports(mistralConfig("k1"), true);
     await flushProviderQuotaObservationsForTests();
     globalThis.fetch = (async () => { throw new Error("fixture transport failure"); }) as typeof fetch;
@@ -180,7 +205,7 @@ describe("Mistral reset identity", () => {
     // retained rather than replaced, and no observation is made from the failed probe.
     expect((await fetchProviderQuotaReports(mistralConfig("k1"), true)).reports.map(report => report.quota.customWindows?.map(window => window.percent))).toEqual([[90, 90]]);
     await flushProviderQuotaObservationsForTests();
-    serveBudget(4, "2027-01-01T00:00:00Z");
+    serveBudget(4, DEADLINE_NEXT);
     await fetchProviderQuotaReports(mistralConfig("k1"), true);
     await flushProviderQuotaObservationsForTests();
     expect(events.map(event => event.percentBefore)).toEqual([90, 90]);
@@ -188,7 +213,7 @@ describe("Mistral reset identity", () => {
 
   test("the persisted state never contains a credential", async () => {
     const credential = "synthetic-persisted-secret-9f2a";
-    serveBudget(90, "2026-12-01T00:00:00Z");
+    serveBudget(90, DEADLINE_NEAR);
     await fetchProviderQuotaReports(mistralConfig(credential), true);
     await flushProviderQuotaObservationsForTests();
     flushQuotaResetStoreForTests();
@@ -254,32 +279,32 @@ describe("Mistral unknown window retention boundaries (#8295 review)", () => {
   }
 
   test("an unknown window is represented while the other stays measured", async () => {
-    await probe({ percent: 90, resetAt: "2026-12-01T00:00:00Z" }, { percent: 90, resetAt: "2026-12-01T00:00:00Z" });
+    await probe({ percent: 90, resetAt: DEADLINE_NEAR }, { percent: 90, resetAt: DEADLINE_NEAR });
     events = [];
     // The API budget is explicitly unknown with a matching clock; Vibe is still measured.
-    const quota = await probe({ percent: undefined, initial: 0, resetAt: "2026-12-01T00:00:00Z" }, { percent: 90, resetAt: "2026-12-01T00:00:00Z" });
+    const quota = await probe({ percent: undefined, initial: 0, resetAt: DEADLINE_NEAR }, { percent: 90, resetAt: DEADLINE_NEAR });
     expect(quota.customWindows?.map(window => window.label)).toEqual(["Vibe budget"]);
     expect(quota.unknownBudgetWindows?.map(window => window.label)).toEqual(["API budget (EDU)"]);
     expect(events).toEqual([]);
   });
 
   test("an unknown window retains its matching fixture clock and baseline", async () => {
-    await probe({ percent: 90, resetAt: "2026-12-01T00:00:00Z" }, { percent: 90, resetAt: "2026-12-01T00:00:00Z" });
+    await probe({ percent: 90, resetAt: DEADLINE_NEAR }, { percent: 90, resetAt: DEADLINE_NEAR });
     events = [];
     // The helper retains the fixture deadline when no override is supplied.
-    const quota = await probe({ percent: undefined, initial: 0, resetAt: undefined }, { percent: 90, resetAt: "2026-12-01T00:00:00Z" });
+    const quota = await probe({ percent: undefined, initial: 0, resetAt: undefined }, { percent: 90, resetAt: DEADLINE_NEAR });
     expect(quota.unknownBudgetWindows?.map(window => window.label)).toEqual(["API budget (EDU)"]);
     expect(events).toEqual([]);
-    expect(quota.unknownBudgetWindows?.[0]?.resetAt).toBe(Date.UTC(2026, 11, 1));
+    expect(quota.unknownBudgetWindows?.[0]?.resetAt).toBe(Date.parse(DEADLINE_NEAR));
     // A later drop under the same deadline is compared to the retained baseline.
-    const next = await probe({ percent: 20, resetAt: "2026-12-01T00:00:00Z" }, { percent: 90, resetAt: "2026-12-01T00:00:00Z" });
+    const next = await probe({ percent: 20, resetAt: DEADLINE_NEAR }, { percent: 90, resetAt: DEADLINE_NEAR });
     expect(events.map(event => [event.window, event.kind, event.percentBefore, event.percentAfter, event.previousResetAt])).toEqual([
-      ["custom:API budget", "surprise", 90, 20, Date.UTC(2026, 11, 1)],
+      ["custom:API budget", "surprise", 90, 20, Date.parse(DEADLINE_NEAR)],
     ]);
     expect(providerWindowObservations(next).find(window => window.window === "custom:API budget")?.percent).toBe(20);
   });
   test("a missing API budget and an unknown Vibe budget without clocks do not retain old baselines", async () => {
-    await probe({ percent: 90, resetAt: "2026-12-01T00:00:00Z" }, { percent: 80, resetAt: "2026-12-01T00:00:00Z" });
+    await probe({ percent: 90, resetAt: DEADLINE_NEAR }, { percent: 80, resetAt: DEADLINE_NEAR });
     events = [];
     globalThis.fetch = (async input => Response.json(String(input).endsWith("/subscription") ? subscription : {
       vibe_budget: { ...budget.vibe_budget, usage_percentage: undefined, initial_budget: 0, reset_at: undefined },
@@ -288,16 +313,16 @@ describe("Mistral unknown window retention boundaries (#8295 review)", () => {
     await flushProviderQuotaObservationsForTests();
     expect(missing.unknownBudgetWindows).toEqual([{ label: "API budget (EDU)" }, { label: "Vibe budget (EDU)" }]);
     expect(events).toEqual([]);
-    await probe({ percent: 20, resetAt: "2026-12-01T00:00:00Z" }, { percent: 10, resetAt: "2026-12-01T00:00:00Z" });
+    await probe({ percent: 20, resetAt: DEADLINE_NEAR }, { percent: 10, resetAt: DEADLINE_NEAR });
     expect(events).toEqual([]);
   });
   test("a measured drop with the same deadline is still a surprise reset after an unknown window", async () => {
-    await probe({ percent: 90, resetAt: "2026-12-01T00:00:00Z" }, { percent: 90, resetAt: "2026-12-01T00:00:00Z" });
-    await probe({ percent: undefined, initial: 0, resetAt: "2026-12-01T00:00:00Z" }, { percent: 90, resetAt: "2026-12-01T00:00:00Z" });
+    await probe({ percent: 90, resetAt: DEADLINE_NEAR }, { percent: 90, resetAt: DEADLINE_NEAR });
+    await probe({ percent: undefined, initial: 0, resetAt: DEADLINE_NEAR }, { percent: 90, resetAt: DEADLINE_NEAR });
     events = [];
     // Retention must not suppress a genuine drop: the retained 90% baseline is what makes
     // this 20% reading visible as a reset rather than a fresh start.
-    await probe({ percent: 20, resetAt: "2026-12-01T00:00:00Z" }, { percent: 90, resetAt: "2026-12-01T00:00:00Z" });
+    await probe({ percent: 20, resetAt: DEADLINE_NEAR }, { percent: 90, resetAt: DEADLINE_NEAR });
     expect(events.map(event => [event.window, event.kind, event.percentBefore, event.percentAfter])).toEqual([
       ["custom:API budget", "surprise", 90, 20],
     ]);

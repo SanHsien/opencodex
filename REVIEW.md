@@ -7,6 +7,10 @@
 - Primary environment: Windows 11、PowerShell、Bun 1.4.4
 - Status: overlay 可用；Windows-only 檔案層級移除完成；更新路徑只認本 fork releases；本機 dev check 全綠
 
+## 2026-12-12：Dependabot #13
+
+- 桌面 Cargo 鎖檔以 `cargo update -p cookie --precise 0.18.3` 更新 `cookie`（`0.18.2 → 0.18.3`），修補 [GHSA-8wcq-xq25-7fhm](https://github.com/advisories/GHSA-8wcq-xq25-7fhm)。修復 commit 由提交者補記。
+
 ## 結論
 
 這條 fork 適合作為 Windows 本機使用與追蹤上游的維護線。產品仍是本機 provider proxy，含 ChatGPT / Codex **account pool**。

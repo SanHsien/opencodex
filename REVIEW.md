@@ -9,7 +9,7 @@
 
 ## 2026-12-12：Dependabot #13
 
-- 桌面 Cargo 鎖檔以 `cargo update -p cookie --precise 0.18.3` 更新 `cookie`（`0.18.2 → 0.18.3`），修補 [GHSA-8wcq-xq25-7fhm](https://github.com/advisories/GHSA-8wcq-xq25-7fhm)。修復 commit 由提交者補記。
+- 桌面 Cargo 鎖檔以 `cargo update -p cookie --precise 0.18.3` 更新 `cookie`（`0.18.2 → 0.18.3`），修補 [GHSA-8wcq-xq25-7fhm](https://github.com/advisories/GHSA-8wcq-xq25-7fhm)。修復 commit `beb8f08c28`（2026-12-12）。
 
 ## 結論
 

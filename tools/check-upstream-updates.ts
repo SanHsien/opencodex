@@ -11,7 +11,7 @@ const UPSTREAM_REF_PREFIX = "refs/upstream-check";
 const REQUIRED_FIELDS = ["repo", "reviewed_through", "reviewed_date"] as const;
 /**
  * Upstream deleted `main` and moved HEAD to `dev` (2026-11-08), so a branch head no longer
- * names "what was released". This fork integrates at release tags, so the baseline can
+ * names "what was released". The fork reviews stable releases, so the baseline can
  * instead track the newest stable tag. See `docs/fork/DECISIONS.md`.
  */
 export const STABLE_TAG_PATTERN = /^v(\d+)\.(\d+)\.(\d+)$/;
@@ -457,7 +457,7 @@ export function renderMarkdown(
   lines.push(
     "## Result",
     "",
-    `${commits.length} upstream commit(s) require review.`,
+    `${commits.length} upstream commit(s) to triage for selective adoption.`,
     "",
     "| Commit | Date | Subject | Files |",
     "| --- | --- | --- | --- |",
@@ -477,7 +477,8 @@ export function renderMarkdown(
   }
   lines.push(
     "",
-    "Review each commit, record adopt/skip decisions in `docs/fork/DECISIONS.md`, ",
+    "Review security fixes first, then Windows and correctness fixes.",
+    "Record adopted, rejected, and deferred items in `docs/fork/DECISIONS.md`, with evidence or a revisit condition,",
     "then advance `tools/upstream_baseline.json` only after verification.",
     "",
   );
@@ -573,10 +574,7 @@ export function main(args = Bun.argv.slice(2)): number {
     }
     return 2;
   }
-  // A new `platform` issue upstream changes what this fork has to verify on
-  // Windows, so it fails the weekly check the same way a new commit does. So
-  // does a pull request upstream closed without merging: that one never becomes
-  // a commit, so the release stream will never bring it here.
+  // Optional strict mode treats every triage candidate as a nonzero result.
   // Clear issues by their watermark and PRs by dated coverage or exact triage IDs.
   if (
     options.strict

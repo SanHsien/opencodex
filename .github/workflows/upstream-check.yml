@@ -36,7 +36,6 @@ jobs:
 
       - name: Check upstream
         id: upstream
-        continue-on-error: true
         env:
           # The checker asks `gh` for the upstream issues and the pull requests
           # closed without merging, and `gh` has no credentials in Actions
@@ -44,14 +43,15 @@ jobs:
           # and fails closed, which reads as "checker broken" rather than
           # "token missing".
           GH_TOKEN: ${{ github.token }}
-        run: bun tools/check-upstream-updates.ts --strict
+        run: bun tools/check-upstream-updates.ts --github-output
 
       - name: Publish report
         if: always()
-        run: cat upstream-review-report.md >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Require review when upstream changed
-        if: steps.upstream.outcome == 'failure'
         run: |
-          echo "::error::Upstream changed or the check failed. Review the workflow summary."
-          exit 1
+          if [ -f upstream-review-report.md ]; then
+            cat upstream-review-report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Flag upstream candidates for selective review
+        if: steps.upstream.outputs.needs_attention == 'true'
+        run: echo "::warning::Upstream candidates are ready for selective review. See the workflow summary."

@@ -1,7 +1,7 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkDocument, iterDocuments } from "../../tools/check-links";
 import {
@@ -144,6 +144,9 @@ describe("upstream workflow isolation", () => {
 describe("fork release workflow", () => {
   test("refuses a tag that is not an ancestor of origin/main and keeps a read-only token", async () => {
     const text = (await Bun.file(join(ROOT, ".github/workflows/fork-release-windows.yml")).text()).replaceAll("\r\n", "\n");
+    expect(text).toContain('tags: ["fork/v*"]');
+    expect(text).toContain('[[ ! "$TAG" =~ ^fork/v');
+    expect(text).toContain('RELEASE_VERSION=${BASH_REMATCH[1]}');
     const guard = text.slice(
       text.indexOf("- name: Refuse a tag that is not a fork commit"),
       text.indexOf("- name: Setup project Bun"),
@@ -177,7 +180,9 @@ describe("fork markdown links", () => {
   test("check-links rejects a path outside the repo", () => {
     const dir = mkdtempSync(join(tmpdir(), "opencodex-fork-links-"));
     const doc = join(dir, "note.md");
-    writeFileSync(doc, "[here](.)\n", "utf8");
+    // TEMP can be inside the worktree in a sandbox. Target its parent explicitly.
+    const outside = relative(dir, dirname(ROOT)).replaceAll("\\", "/");
+    writeFileSync(doc, `[here](${outside})\n`, "utf8");
     const problems = checkDocument(doc);
     expect(problems.some((item) => item.includes("逃出"))).toBe(true);
   });
@@ -197,7 +202,7 @@ describe("upstream checker", () => {
   test("baseline file is valid and complete", () => {
     const baseline = loadBaseline();
     expect(baseline.repo.endsWith("opencodex.git")).toBe(true);
-    // Upstream deleted `main` on 2026-11-08 and the fork integrates at release tags, so the
+    // Upstream deleted `main` on 2026-11-08 and the fork reviews stable releases, so the
     // checker follows stable tags (DECISIONS 2026-11-09). A fetch of `+refs/heads/main` would fail.
     expect(baseline.track).toBe("stable-tags");
     expect(baseline.integrated_tag).toMatch(/^v\d+\.\d+\.\d+$/);
@@ -209,16 +214,19 @@ describe("upstream checker", () => {
     expect(baseline.reviewed_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  test("workflow is scheduled and fails on unreviewed commits", async () => {
+  test("workflow warns on triage candidates and propagates checker failures", async () => {
     const workflow = await Bun.file(
       join(ROOT, ".github/workflows/upstream-check.yml"),
     ).text();
     expect(workflow).toContain("schedule:");
     expect(workflow).toContain("cron:");
     expect(workflow).toContain("workflow_dispatch:");
-    expect(workflow).toContain("tools/check-upstream-updates.ts");
+    expect(workflow).toContain("tools/check-upstream-updates.ts --github-output");
+    expect(workflow).toContain("steps.upstream.outputs.needs_attention == 'true'");
+    expect(workflow).toContain("::warning::");
     expect(workflow).toContain("fetch-depth: 0");
-    expect(workflow).toContain("exit 1");
+    expect(workflow).not.toContain("--strict");
+    expect(workflow).not.toContain("continue-on-error");
   });
 
   test("the pull request axis asks for the ones that never arrive", () => {

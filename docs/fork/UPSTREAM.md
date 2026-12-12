@@ -17,15 +17,15 @@
 ## 檢查新提交
 
 ```powershell
-bun tools/check-upstream-updates.ts --strict
+bun tools/check-upstream-updates.ts
 ```
 
 工具自己抓上游 tag（`+refs/tags/v*:refs/upstream-check/tags/v*`，不進 `refs/tags/`），找出比 `tools/upstream_baseline.json` 的 `integrated_tag` 更新的最高 stable tag，並以 `reviewed_through` 為起點列出該 tag 帶來的未審查提交。沒有更新的 stable tag 就回報沒有新提交。`track` 欄位預設為 `branch`（比對 `branch` 的頭），本 fork 設為 `stable-tags`。
 
 ### 上游 tag 放 `refs/upstream-tags/`，不進本機 `refs/tags/`
 
-`tests/ci-workflows/release-version-line.test.ts` 讀本機 `git tag --list 'v*'`，斷言 `package.json` 版本不落後最高 release tag；
-那個「最高 tag」應該只指 fork 自己的 release tag。`git fetch upstream --tags` 會把上游 tag 混進去，上游一發版本機測試就紅（CI 不抓上游 tag 所以綠）。
+上游 tag 與本 fork 的歷史 `vX.Y.Z` tag 有同名紀錄。分開儲存可清楚指定來源，也避免抓取時碰到同名 ref。
+新發版只以 fork 專用的 `fork/vX.Y.Z` tag 計算下一版。
 所以上游 tag 一律抓進獨立命名空間，並讓 `upstream` remote 不自動抓 tag：
 
 ```powershell
@@ -36,7 +36,7 @@ git fetch --no-tags upstream "+refs/tags/*:refs/upstream-tags/*"
 之後引用上游 tag 一律寫 `refs/upstream-tags/vX.Y.Z`，例如 `git diff refs/upstream-tags/v2.93.0 refs/upstream-tags/v2.94.0`、
 `git worktree add <dir> refs/upstream-tags/v2.94.0`。不要再跑 `git fetch upstream --tags`。
 （此節之前的歷史條目寫的 `v2.x.y` 是當時本機 `refs/tags/` 裡的上游 tag，現在對應 `refs/upstream-tags/v2.x.y`。）
-有新提交或檢查失敗時，`--strict` 回傳非零；排程 workflow 也會因此明確失敗。
+排程會將候選項目列在摘要並發出警告。抓取失敗、票證列舉失敗或結果截斷仍回傳 2，排程也會失敗。人工執行可加 `--strict`，任何待審項目都回傳 1；此模式沒有獨立的安全分類閘門。
 
 ## PR 關閉截止日與逐筆清單（2026-11-03 起）
 
@@ -63,18 +63,14 @@ git fetch --no-tags upstream "+refs/tags/*:refs/upstream-tags/*"
 
 ## 審查清冊
 
-每次只做一次批次審查：
+依每週摘要、新 stable tag 或安全通報安排批次審查。安全通報可直接觸發審查，無須等 stable tag。
 
-1. 讀 commit 主旨與變更檔案。
-2. 判斷是否與 Windows gate、fork 文件、workflow guard 或測試衝突。
-3. 本 fork 刻意維持壓縮歷史、不帶入上游歷史（2026-10-06 確認），所以不 merge 上游：整版同步用 `git diff refs/upstream-tags/<integrated_tag> refs/upstream-tags/<新 tag>` 套到 `main`（tag 命名空間見上節）；只需要部分修正時 cherry-pick 或最小重做。同步完成後推進 `tools/upstream_baseline.json` 的 `integrated_through`／`integrated_tag`。
-4. 跑 `pwsh -NoProfile -File tools\dev_check.ps1`。產品檔有改再跑 `bun run typecheck` 與 `bun run test`。
-5. 在 `docs/fork/DECISIONS.md` 記錄採用／略過理由。
-6. 驗證完成後才把 baseline 推進到已審查的完整 40 字元 SHA。
+1. 先看安全修正，再看 Windows 與正確性。讀候選 SHA、PR 或 issue 的差異與相依，確認本 fork 是否受影響。
+2. 對適用的修正只採用必要差異或在本線重做，保留原作者署名並驗證 fork 約束。跑聚焦回歸與 `pwsh -NoProfile -File tools/dev_check.ps1`，產品程式變更依 repo 規則跑型別檢查與測試。
+3. 在 [DECISIONS.md](DECISIONS.md) 記錄來源、採用證據，或拒絕／延後的理由和重查條件。每批以候選項已逐項分類、採用項已驗證為結案條件。
+4. `reviewed_through`／`reviewed_date` 只前推到已判讀完整 commit 範圍的 SHA；零星採用以紀錄為準。PR 和 issue 水位也只覆蓋已判讀項目。`integrated_through`／`integrated_tag` 保留最後一次整版整合 `v2.100.3` 的來源。
 
-Baseline 代表「已審查」，不代表「全部已合併」。
-
-帳號池、provider、routing 的產品修正通常直接同步。workflow 變更必須核對官方-repo-only guard 是否仍在。
+以下保留歷史審查與整版整合紀錄。
 
 ## 2026-08-22：fork 起點
 
@@ -126,17 +122,6 @@ fork 只 fetch `main`（需要時才 fetch `dev`）。下次重看分支的觸�
 
 其餘 `platform` 以外的 issue（帳號池、catalog、provider 相容性等）一律不追：它們的結果
 會以 release commit 的形式送到審查清冊。
-
-## 下一次要做什麼
-
-目前水位只看 `tools/upstream_baseline.json`（`integrated_tag`、`reviewed_through`、`reviewed_date`），不要在這裡寫死日期或 commit：寫死的水位會過期（這一節曾停在 2026-09-08）。下一次只做增量檢查：
-
-```powershell
-git fetch --no-tags upstream "+refs/tags/*:refs/upstream-tags/*"
-bun tools/check-upstream-updates.ts --strict
-```
-
-報告會同時列出新 stable tag 帶來的未審 commit、closed-unmerged PR 與水位之後的新 `platform` issue。處理完後推進相應水位，並把判斷寫進本檔。（2026-10-06 更正：fork 維持壓縮歷史、與上游沒有共同祖先，同步一律以 tag 間的 diff 套用，不建立 ancestry bridge，且絕不推送上游。）
 
 ## 2026-08-23 至 2026-10-03 的紀錄
 

@@ -1,4 +1,4 @@
-> **本 repo 是 [SanHsien/opencodex](https://github.com/SanHsien/opencodex)：只支援 Windows 的維護型 fork，源自 [lidge-jun/opencodex](https://github.com/lidge-jun/opencodex)（MIT License，原作者 lidge-jun 與上游貢獻者的著作權保留）。** 產品行為以最近一次同步的上游穩定版為準（見 [`tools/upstream_baseline.json`](tools/upstream_baseline.json) 與 [`docs/fork/UPSTREAM.md`](docs/fork/UPSTREAM.md)）；macOS 與 Linux 專屬內容已移除，維護規則與同步方法見 [FORK.md](FORK.md)。本專案與 OpenAI、Anthropic 無關，也未獲其背書。
+> **本 repo 是 [SanHsien/opencodex](https://github.com/SanHsien/opencodex)：只支援 Windows 的維護型 fork，源自 [lidge-jun/opencodex](https://github.com/lidge-jun/opencodex)（MIT License，原作者 lidge-jun 與上游貢獻者的著作權保留）。** 自 2026-12-12 起獨立開發，選擇性採用上游修正；最後一次整版整合是 `v2.100.3`（見 [上游審查紀錄](docs/fork/UPSTREAM.md)）。macOS 與 Linux 專屬內容已移除，維護規則見 [FORK.md](FORK.md)。本專案與 OpenAI、Anthropic 無關，也未獲其背書。
 
 <h3 align="center">make codex open!</h3>
 <p align="center"><b>適用於 OpenAI Codex 與 Claude Code 的通用供應商代理（Windows）</b><br>
@@ -59,6 +59,8 @@ flowchart LR
 ```
 
 ## 安裝（Windows）
+
+本 fork 的新發版使用 `fork/vX.Y.Z` tag。歷史 tag `v2.100.8` 至 `v2.100.14` 與上游同名 tag 內容不同，下載時請確認來源為 `SanHsien/opencodex`。
 
 > **安裝或執行 opencodex 的代理：** 請閱讀
 > [`AGENTS_INSTALL.md`](./AGENTS_INSTALL.md)。互動式 `ocx start` 最多會問一次是否要替此儲存庫加星號；這是使用者的決定，絕非由代理代答。CLI 會略過 agent-driven 執行的提示，API 也會以 `403 agent_consent_required` 拒絕它們。

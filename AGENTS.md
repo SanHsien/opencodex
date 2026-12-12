@@ -2,7 +2,7 @@
 
 > **SanHsien 維護型 fork overlay。** `origin` 是 [`SanHsien/opencodex`](https://github.com/SanHsien/opencodex)，`upstream` 是 [`lidge-jun/opencodex`](https://github.com/lidge-jun/opencodex)。
 > 維護規則以 [`FORK.md`](FORK.md) 為準；不要推 `upstream`、不要在本 fork 發 npm、不要部署 `docs-site` 到 GitHub Pages。
-> 其餘產品行為與測試規則以最近一次同步的上游穩定版為準（見 `tools/upstream_baseline.json`）。
+> 自 2026-12-12 起獨立開發，選擇性採用上游修正；最後一次整版整合為 `v2.100.3`（見 `tools/upstream_baseline.json`）。
 
 Guidance for AI agents (and humans) working on or reviewing this repository.
 
@@ -395,8 +395,8 @@ than nudged.
   changes are pushed to `origin/main` directly (`FORK.md`, "分支與 remote").
 - This fork has no `dev`. Upstream (`lidge-jun/opencodex`) integrates on `dev`;
   where the rest of this file names `dev` as the integration branch, read `main`
-  in this fork. Upstream changes arrive as tag-to-tag diffs, not merges of
-  `upstream/dev`.
+  in this fork. The fork reviews and adopts individual upstream fixes under
+  `docs/fork/UPSTREAM.md`.
 
 Bun-native TypeScript on `main` is the only runtime line. If native code
 returns, the expectation is an incremental module (for example Rust via N-API)

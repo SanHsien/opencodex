@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to build and publish, e.g. v2.88.0 (numeric x.y.z only)"
+        description: "Fork release tag to build and publish, e.g. fork/v2.100.15"
         required: true
         type: string
   push:
-    tags: ["v*"]
+    tags: ["fork/v*"]
 
 # The build job installs and runs third-party npm/crates code, so it only gets a read token;
 # the write token exists solely in the publish job, which runs nothing but `gh`.
@@ -34,8 +34,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
-            echo "::error::Tag '$TAG' must look like v2.88.0; MSI versions are purely numeric."
+          if [[ ! "$TAG" =~ ^fork/v((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))$ ]]; then
+            echo "::error::Expected a fork release tag such as fork/v2.100.15."
             exit 1
           fi
           echo "RELEASE_VERSION=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
@@ -51,7 +51,7 @@ jobs:
       - name: Refuse a tag that is not a fork commit
         shell: bash
         run: |
-          # An upstream tag of the same name has no fork overlay; publishing it would ship upstream code.
+          # Require the fork overlay in addition to the tag namespace and branch ancestry.
           [ -f FORK.md ] && [ -f tools/upstream_baseline.json ] || {
             echo "::error::$TAG does not point at a SanHsien fork commit (FORK.md / tools/upstream_baseline.json missing)."
             exit 1
@@ -146,6 +146,6 @@ jobs:
         run: |
           set -euo pipefail
           if ! gh release view "$TAG" --repo SanHsien/opencodex >/dev/null 2>&1; then
-            gh release create "$TAG" --repo SanHsien/opencodex --verify-tag --title "$TAG" --notes "Windows MSI build of upstream ${TAG} plus the SanHsien fork overlay. Unsigned; no auto-update."
+            gh release create "$TAG" --repo SanHsien/opencodex --verify-tag --title "$TAG" --notes "Windows MSI build of SanHsien/opencodex ${TAG}. Unsigned; no auto-update."
           fi
           gh release upload "$TAG" --repo SanHsien/opencodex --clobber dist/*.msi dist/*.sha256

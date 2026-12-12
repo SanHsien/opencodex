@@ -1,16 +1,16 @@
 # Fork 維護說明
 
 本 repo fork 自 [`lidge-jun/opencodex`](https://github.com/lidge-jun/opencodex)，
-沿用 MIT License 與完整 Git 歷史。這是**可管理多個 ChatGPT / Codex 帳號**的那一個 OpenCodex：本機 proxy + dashboard 的 account pool，不是遠端桌面中介，也不是 OpenCode 的改名 fork。
+沿用 MIT License，保留原作者與貢獻者署名。這是**可管理多個 ChatGPT / Codex 帳號**的那一個 OpenCodex：本機 proxy + dashboard 的 account pool，不是遠端桌面中介，也不是 OpenCode 的改名 fork。
 
 ## 為什麼維護 fork
 
 - 在 Windows 11 本機跑 `ocx`：把 Claude、Gemini、Grok、DeepSeek、Ollama 等接到 Codex / Claude Code。
 - 使用並審查 **ChatGPT account pool**（多帳號、配額、thread affinity）。
-- 上游仍在快速發版；本線要能逐筆審查上游每個 stable release tag，而不是盲目跟。
+- 本線獨立開發，優先審查上游的安全、Windows 與正確性修正。
 - 不當成第二個官方產品站，也不在本 fork 發 `@bitkyc08/opencodex`。
 
-**回貢判準：修的是上游 proxy / 帳號池 / 測試的 bug 就送回 `lidge-jun/opencodex`；這裡獨創的文件／Windows 維護骨架留在這裡。**
+**上游回貢須由維護者在當次對話明確同意。**
 
 ## 與上游的差異
 
@@ -24,24 +24,24 @@
 | `tools/dev_check.ps1` | Windows 本機一鍵 fork gate |
 | `.github/workflows/fork-maintenance.yml` | fork 文件與連結檢查 |
 | 上游遙測（`src/telemetry/`、`services/telemetry-collector/`） | 程式碼整份採用，但 fork 建置**預設不詢問、不送出**：`src/telemetry/fork-policy.ts` 的 `forkTelemetryBlocked()` 預設為 `true`，只有 `NODE_ENV=test` 加專用環境變數的測試才放行；MSI 不連結 `telemetry-choice.wxs`。`tests/usage/usage-telemetry-fork-policy.test.ts` 釘住預設（`docs/fork/DECISIONS.md` D1） |
-| `.github/workflows/upstream-check.yml` | 每週檢查上游有沒有比 `tools/upstream_baseline.json` 的 `integrated_tag` 更新的 stable release tag，並列出它帶來的未審查 commit（上游已無 `main`，見 [`docs/fork/DECISIONS.md`](docs/fork/DECISIONS.md) 2026-11-09） |
+| `.github/workflows/upstream-check.yml` | 每週從上游 stable tag、未合併關閉的 PR 與 platform issue 列出選擇性審查項目。待審時發出警告，資料抓取或列舉失敗仍使 workflow 失敗。基準見 `tools/upstream_baseline.json` |
 | 上游 `release.yml` / `deploy-docs.yml` / issue·PR 治理 workflow | 加上只在官方 `lidge-jun/opencodex` 執行的 guard |
 | 桌面 app 的接管提示（`ocx resolve` 的 `service-managed`、app 內 `guest_choice.rs`） | 有已註冊的背景服務（Windows 的 `opencodex-proxy` 排程）監管同一個 runtime 時，`ocx resolve --json` 的 `takeover` 回 `blocked`／`service-managed`，app 以訪客附著、不問、不停任何東西；使用者在提示按 **Stay a guest** 會被記住（`guest-choice.json`，依設定目錄與擁有者宣告），不再每次啟動重問。改動檔：`src/cli/resolve.ts`、`desktop/src-tauri/src/{ownership,startup,guest_choice,lib}.rs`、`structure/ops/desktop-supervision.md`、`docs-site/.../guides/desktop-app.md`（en／zh-tw）；理由與重放注意見 [`docs/fork/DECISIONS.md`](docs/fork/DECISIONS.md) 2026-11-11 |
 | Windows wrapper 殘留清理 | 停止路徑採 checked stop；殘留清理不終止行程，可讀 wrapper 仍在、行程表不可讀或候選不可讀時回 failed 並留檔，無 wrapper 才具名清檔。WinSW ownership 在刪除前確認（`docs/fork/DECISIONS.md` 2026-11-15 D2） |
 | 上游 `ci.yml` | **保留並在本 fork 跑**，這是產品回歸；macOS 與 Linux 專屬 job（Ubuntu 測試分片、macOS 分片／control／widget、docker、npm-global、Linux 桌面打包）已移除，完整測試只留 Windows 14 分片（排程與手動 dispatch） |
-| Windows-only 檔案層級移除 | 2026-10-28 起只支援 Windows：`app/`、`docker/`、`Dockerfile`／`compose.yaml`、macOS／Linux 打包與安裝腳本、只在非 Windows 跑的測試與 docs 頁整檔刪除（清單：`tools/fork-hygiene-guards.ts` 的 `REMOVED_DIRECTORIES`／`REMOVED_FILES`／`REMOVED_CI_JOBS`）。**檔案內的平台分支一律保留**（`process.platform === "win32" ? … : …`、POSIX 程式路徑、混合測試檔的 `skipIf`），因為同步靠整檔刪除重放、檔案內編輯會每次衝突。`release.yml` 原樣保留（官方 repo 專用）。`tests/ci-workflows/fork-hygiene.test.ts` 在被刪路徑／job／非 Windows runner 標籤回來時失敗；同步時的處理見 [`docs/fork/UPSTREAM.md`](docs/fork/UPSTREAM.md) 的「Windows-only 刪除清單」，理由見 [`docs/fork/DECISIONS.md`](docs/fork/DECISIONS.md) |
-| `.github/workflows/fork-release-windows.yml` | 只在 `SanHsien/opencodex` 執行：tag（`v*`）或手動觸發，建置未簽章 Windows MSI 並附到本 fork 的 GitHub release；不使用上游簽章／updater 祕鑰 |
+| Windows-only 檔案層級移除 | 2026-10-28 起只支援 Windows：`app/`、`docker/`、`Dockerfile`／`compose.yaml`、macOS／Linux 打包與安裝腳本、只在非 Windows 跑的測試與 docs 頁整檔刪除（清單：`tools/fork-hygiene-guards.ts` 的 `REMOVED_DIRECTORIES`／`REMOVED_FILES`／`REMOVED_CI_JOBS`）。**檔案內的平台分支一律保留**（`process.platform === "win32" ? … : …`、POSIX 程式路徑、混合測試檔的 `skipIf`），藉此保留仍用於共用測試的跨平台行為。`release.yml` 原樣保留（官方 repo 專用）。`tests/ci-workflows/fork-hygiene.test.ts` 在被刪路徑／job／非 Windows runner 標籤回來時失敗；同步時的處理見 [`docs/fork/UPSTREAM.md`](docs/fork/UPSTREAM.md) 的「Windows-only 刪除清單」，理由見 [`docs/fork/DECISIONS.md`](docs/fork/DECISIONS.md) |
+| `.github/workflows/fork-release-windows.yml` | 只在 `SanHsien/opencodex` 執行：tag（`fork/v*`）或手動觸發，建置未簽章 Windows MSI 並附到本 fork 的 GitHub release；不使用上游簽章／updater 祕鑰 |
 | 桌面自動更新 | `tauri.conf.json` 的 `createUpdaterArtifacts` 為 false、`plugins.updater.endpoints` 為空，不會檢查上游 release |
 | 更新路徑 | 本 fork 沒有 npm 套件，registry 只會回上游版本，所以 `ocx update`、dashboard 更新工作、版本查詢全部關閉（`src/update/fork-source.mjs`，預設 `selfUpdateAllowed: false`）；release notes 與下載連結一律指向 `SanHsien/opencodex` releases。`tests/ci-workflows/fork-hygiene.test.ts` 擋 `src/update`、launcher、桌面 updater 出現 `lidge-jun/opencodex`，以及任何產品碼連到上游 releases |
 | Hangul（韓文）檢查 | 本 fork 只留英文與繁中。`src/`、`gui/src/`、`scripts/`、`desktop/`、`bin/` 出現 Hangul 即測試失敗；唯一例外是 `tools/fork-hygiene-guards.ts` 的 `HANGUL_ALLOWLIST`（逐檔、逐行完全比對，用來比對使用者／模型產生的韓文，如 Cursor 工具敘述偵測、prompt-lint 的韓文身分規則）。新增例外必須附理由；allowlist 的行不存在了也會失敗（防過期） |
 
-上游 `CONTRIBUTING.md`、`MAINTAINERS.md`、`SECURITY.md`、`docs-site/`、`src/` 以上游為準，除非有已記錄的 fork 修正。
+本 fork 以本機主線的產品行為與維護規則為準，採用的上游修正須記錄來源及驗證。
 
 ## 分支與 remote
 
-- `origin/main`：SanHsien 維護主線。產品基底為最近一次同步的上游穩定版（`tools/upstream_baseline.json` 的 `integrated_tag`／`integrated_through`，目前 `v2.100.3`）加上 fork overlay；此產品來源不會自行推進 `tools/upstream_baseline.json` 的審查水位。
+- `origin/main`：SanHsien 獨立開發主線。上游最後一次整版整合是 `v2.100.3`，來源記於 `tools/upstream_baseline.json` 的 `integrated_tag`／`integrated_through`。
 - 上游發版線：以 stable release tag（`vX.Y.Z`）為準。上游已於 2026-11-08 刪除 `main`，遠端 HEAD 為 `dev`（PR 整合線，含尚未發版的 commit，不追蹤）；上游 tag 抓進 `refs/upstream-tags/`，見 [`docs/fork/UPSTREAM.md`](docs/fork/UPSTREAM.md)。
-- 本 fork **刻意維持壓縮歷史**（2026-09-27 壓縮，2026-10-06 維護者確認），與上游沒有共同祖先，也不建立 ancestry bridge。上游更新一律以 tag 間的 diff（`git diff <integrated_tag> <新 tag>`）套到 `main`，以單一 parent 的 commit 提交，再推進 `integrated_through`／`integrated_tag`。2026-10-03 的 `v2.76.0`、2026-10-19 的 `v2.88.0`、2026-10-23 的 `v2.91.0`、2026-10-25 的 `v2.92.0`、2026-10-27 的 `v2.93.0`、2026-11-06 的 `v2.97.0`、2026-11-08 的 `v2.98.0`、2026-11-09 的 `v2.99.0` 整合皆用此法。細節見 [`docs/fork/UPSTREAM.md`](docs/fork/UPSTREAM.md) 與 [`docs/fork/DECISIONS.md`](docs/fork/DECISIONS.md)。絕不推送上游。
+- 本 fork 維持壓縮歷史，與上游沒有共同祖先。個別上游修正依 [審查清冊](docs/fork/UPSTREAM.md) 判讀、適配與驗證。
 - 本 fork 的一般修改**直接推 `origin/main`**，不開功能分支、不開維護 PR（維護者 2026-08-22 指示，與其他 repo 一致）。
   只有在需要他人審查、或改動風險高到值得先讓 CI 在 PR 上跑一輪時，才退回 branch → PR → CI → squash merge。
 - **合併任何 PR 前必須讀完整 diff**（`gh pr diff <編號>`），包含 Dependabot 開的。CI 綠燈證明的是
@@ -69,7 +69,15 @@ gh pr create --repo SanHsien/opencodex --base main --head <分支>
 
 對上游開 PR 的**唯一例外**：維護者在這次對話明確同意回貢。下列都不是例外：fork、建置開發環境、開 PR、比照其他 repo、合併回 main。
 
-不要 `git push upstream`。同步方式見 [`docs/fork/UPSTREAM.md`](docs/fork/UPSTREAM.md)。
+不要 `git push upstream`。審查方式見 [`docs/fork/UPSTREAM.md`](docs/fork/UPSTREAM.md)。
+
+## Fork 發版
+
+新發版只使用 `fork/vX.Y.Z` tag。首個預定版為 `fork/v2.100.15`；安裝檔和產品版本仍是數字 SemVer，例如 `OpenCodex-2.100.15-windows-x64.msi`。Windows Installer 為 X、Y 保留 0–255，Z 為 0–65535。既有 `v2.100.8` 至 `v2.100.14` 與上游同名 tag 內容不同，下載請選本 fork 的 release。
+
+1. 確認本機有完整的 `origin` fork tags，執行 `bun scripts/fork-release-version.ts`。它輸出候選 tag：四個版本來源一致，且本線預備版本高於已用 fork 版號時就沿用，否則從最大的 `fork/v*` 版號加一個 patch。用完 patch 時，先備妥更高的 minor 或 major。
+2. 若要前推版本，以 `bun scripts/release-version-sources.ts sync X.Y.Z` 同步四個來源，再跑 `bun scripts/release-version-sources.ts check X.Y.Z` 與發版驗證。在已驗證的 fork 主線提交打對應的 `fork/vX.Y.Z` tag，由 Windows MSI workflow 驗證來源版本及主線 ancestry。
+3. 使用者從本 fork 的 GitHub releases 下載新版 MSI 覆蓋安裝。桌面自動更新、`ocx update` 與儀表板版本查詢維持停用。
 
 ## 換一台電腦怎麼開發
 
@@ -100,4 +108,4 @@ opencodex 決定 agent **背後跑哪個 LLM**，不約束 agent 做什麼。約
 | 產出品質 | [ai-quality-gates](https://github.com/SanHsien/ai-quality-gates) | 覆蓋率、突變測試、圈複雜度、依賴結構、有界 loop policy |
 | 交付流程 | [paulsha-cortex](https://github.com/SanHsien/paulsha-cortex) | Candidate → Verify → Independent Review → Delivery → CompletionRecord |
 
-這一節寫在 `FORK.md` 而不是 `README.md`：README 跟隨上游，加 fork 專屬內容會讓每次同步都產生衝突。
+這一節寫在 `FORK.md` 而不是 `README.md`：README 保留給產品與安裝說明。

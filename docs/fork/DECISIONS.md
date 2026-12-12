@@ -6,7 +6,7 @@
 
 2026-11-16 至 11-18，fork 發佈 `v2.100.8` 至 `v2.100.14`。上游後來以同名 tag 發不同內容，例如 11-21 的 `v2.100.8` 與 12-04 的 `v2.100.14`。11-15 的「取上游與 fork 版號最大值後再發」只避開當下已存在的 tag，從本次決定起廢止。歷史 tag 與 release 照原樣保留。新發版使用 `fork/vX.Y.Z`；預定第一個是 `fork/v2.100.15`，MSI 與四處版本來源用現有的 `2.100.15`。上游發版線的 `vX.Y.Z`／`vX.Y.Z-preview.*` 皆位於另一個命名空間，即使將來上游數字相同也不會撞 tag。後續只依 fork tag 前進，詳見 [FORK.md](../../FORK.md) 的發版規則。
 
-脫離上游的依據（2026-12-12，維護者授權代理決定）：fork 數 `forkCount` 為 0、所有 PR 皆為 SanHsien 自己開、open PR 為 0、上游授權為 MIT、倉庫約 134 MB，因此沒有他人的 fork 或 PR 會被獨立開發破壞。決定前已把 15 個 release 資產備份到本機 `C:\AgentData\Backups\fork-detach-release-backups\opencodex-releases-2026-12-12`。脫離 GitHub fork network 需維護者在 GitHub 設定按 Leave fork network，代理不代按；按完後由 session 驗證，見 `ROADMAP.md` 近期表。
+脫離上游的依據（2026-12-12，維護者授權代理決定）：fork 數 `forkCount` 為 0、所有 PR 皆為 SanHsien 自己開、open PR 為 0、上游授權為 MIT、倉庫約 134 MB，因此沒有他人的 fork 或 PR 會被獨立開發破壞。決定前已把 15 個 release 資產備份到本機 `C:\AgentData\Backups\fork-detach-release-backups\opencodex-releases-2026-12-12`。2026-12-12 維護者已在 GitHub 設定按 Leave fork network，脫離 fork network。session 驗收通過：`fork` 為 false、`parent` 為空，PR 5、release 15、main 必要檢查 5、Dependabot 告警 13、Actions workflow 27 都保留（驗收紀錄在 repo-fleet-ops `7dad5c061`）。
 
 Upstream check 照常追蹤 stable tag、未合併關閉的 PR 與 platform issue。待審項目出現在摘要並發出警告，抓取或列舉錯誤維持失敗。原有 `--strict` 會對任何待審項目回傳 1，沒有按安全分類的失敗規則。本次保留 `--strict` 供人工檢查，排程改用一般模式，審查時仍先處理安全項目。
 

@@ -1098,4 +1098,4 @@ Codex（gpt-6.1-sol，唯讀）覆核 ensure 並行修正與「只有 ctime 變�
 
 ## 2026-12-12：Windows Codex 啟動 fixture 逾時
 
-修正 commit 待提交後回填（2026-12-12）。`standalone binds proof` 的 Windows 所有權拒絕案例原先在 Bun 的 5 秒內依序啟動三次 PowerShell，分別設定私有 ACL、獨立檢查所有權、由啟動流程再檢查同一份 ACL。共用 fixture 移除獨立檢查，保留實際啟動流程的 `ownership` 拒絕原因、零次 token 讀取及未注入 token 的斷言。
+修正於 `90228c7010`（2026-12-12）。`standalone binds proof` 的 Windows 所有權拒絕案例原先在 Bun 的 5 秒內依序啟動三次 PowerShell，分別設定私有 ACL、獨立檢查所有權、由啟動流程再檢查同一份 ACL。共用 fixture 移除獨立檢查，保留實際啟動流程的 `ownership` 拒絕原因、零次 token 讀取及未注入 token 的斷言。

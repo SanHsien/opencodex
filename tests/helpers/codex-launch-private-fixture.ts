@@ -72,7 +72,7 @@ export function codexLaunchOwnershipTest(name: string, body: () => void | Promis
     const root = createCodexLaunchFixtureRoot("ocx-refused-fixture-");
     try {
       writeFileSync(join(root, "config.toml"), 'model="fixture"\n');
-      expect(codexLaunchHomeIsOwned(root)).toBe(false);
+      // Assert ownership through the launcher to avoid a second PowerShell ACL probe.
       let reason: string | undefined, reads = 0;
       const env = buildCodexLaunchEnv({ CODEX_HOME: root }, {
         runtimeAttestation: { origin: "http://127.0.0.1:12199" },

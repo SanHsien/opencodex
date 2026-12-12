@@ -1095,3 +1095,7 @@ Codex（gpt-6.1-sol，唯讀）覆核 ensure 並行修正與「只有 ctime 變�
 ## 2026-11-26：Windows overflow 切片逾時修正回註
 
 修正 commit `ebe7760f0a`（2026-11-26）。第 97–112 列在本機先重現 25 秒子行程逾時。隔離量測顯示載入約 30.1 秒、整個子行程約 40.4 秒。改用既有 Windows 預算，保留終止與清理時間後，第 81–96、97–112 列與 13 項退場行為測試均通過；詳見 `docs/fork/DECISIONS.md`。同輪非虛擬化 Windows 另補跑 installer 與 descendant 的 junction 別名探測，兩案通過，未重現先前的偶發失敗。
+
+## 2026-12-12：Windows Codex 啟動 fixture 逾時
+
+修正 commit 待提交後回填（2026-12-12）。`standalone binds proof` 的 Windows 所有權拒絕案例原先在 Bun 的 5 秒內依序啟動三次 PowerShell，分別設定私有 ACL、獨立檢查所有權、由啟動流程再檢查同一份 ACL。共用 fixture 移除獨立檢查，保留實際啟動流程的 `ownership` 拒絕原因、零次 token 讀取及未注入 token 的斷言。

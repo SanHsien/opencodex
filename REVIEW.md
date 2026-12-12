@@ -153,6 +153,8 @@ WINDOWS DEV CHECK GREEN
 
 完整 fork gate 曾執行但首次逾時，不宣稱原指令 exit 0；其 35 個通過案例不重跑，唯一失敗案例與剩餘連結步驟已補驗通過。本輪只有維護紀錄與 baseline JSON，不是產品 bug 修正，先紅後綠回歸測試不適用；strict 的 1 → 1 也不是 bug 紅綠測試。未跑完整產品套件或 typecheck：沒有 TypeScript、產品行為或測試策略變更；完整產品套件對此分類工作成本不成比例，未將既有歷史結果算作本輪通過。
 
+- 2026-12-12 回註（修復 commit：`dcb8a0711b`）。Hangul 檢查改用 Git 索引列檔，分批併發讀取工作樹。舊版重現 60 秒逾時，測試耗時 234.93 秒。另一次舊版分段量測讀檔耗時 161.48 秒，列檔與比對合計 1.80 秒。同一 worktree 依序量測為 3.26 秒 → 1.52 秒，掃描 3,555 → 3,556 檔。
+
 尚未達到整列驗收：209 筆 commit 未審，不能推進 `reviewed_through` 或把 strict 變綠；`ROADMAP.md` 原列保留。是否另開 commit 審查或 stable 整合工作，由維護者決定。本輪沒有改變原有 strict 失敗規則。
 
 本機原始報告與日誌：gitignored `.tmp/upstream-triage/` 的 `before.md`、`after.md`、`before.log`、`after.log`、`dev-check.log`、`hangul-recheck.log`、`links.log`、`privacy.log`。GitHub PR 本文與留言快照亦留於同處，不納入提交。

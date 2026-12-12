@@ -7,7 +7,9 @@
 // 2. Update paths: nothing that checks, links, downloads or announces a new version may point at
 //    upstream (`lidge-jun/opencodex`); the fork updates from SanHsien/opencodex releases only.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
+import { withoutGitRepositoryEnv } from "../scripts/git-repository-env";
 
 export const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF\uA960-\uA97F\uD7B0-\uD7FF]/;
 
@@ -65,6 +67,17 @@ export const HANGUL_ROOTS = ["src", "gui/src", "gui/classic/src", "scripts", "de
 const SKIP_DIRS = new Set(["node_modules", "target", "gen", "dist", ".git"]);
 const SKIP_EXT = /\.(png|jpe?g|gif|ico|icns|woff2?|ttf|otf|lock|zip|gz|wasm|node|exe|dll)$/i;
 
+export function listTrackedTextFiles(root: string, roots: string[]): string[] {
+  const result = Bun.spawnSync(["git", "ls-files", "--cached", "--deduplicate", "-z", "--", ...roots], {
+    cwd: root,
+    env: withoutGitRepositoryEnv(process.env),
+  });
+  if (result.exitCode !== 0) {
+    throw new Error(`git ls-files failed: ${result.stderr.toString().trim()}`);
+  }
+  return result.stdout.toString().split("\0").filter(file => file && !SKIP_EXT.test(file));
+}
+
 export function listTextFiles(root: string, roots: string[]): string[] {
   const out: string[] = [];
   const walk = (dir: string) => {
@@ -80,28 +93,34 @@ export function listTextFiles(root: string, roots: string[]): string[] {
   return out;
 }
 
-/** `read` returns the file text, or undefined for binary / unreadable files. */
-export function findHangulViolations(
+const HANGUL_READ_BATCH_SIZE = 32;
+
+/** `read` returns the file text, or undefined for binary files. */
+export async function findHangulViolations(
   files: string[],
-  read: (file: string) => string | undefined,
+  read: (file: string) => string | undefined | Promise<string | undefined>,
   allowlist: HangulAllowance[] = HANGUL_ALLOWLIST,
-): string[] {
+): Promise<string[]> {
   const problems: string[] = [];
   const allowed = new Map(allowlist.map(entry => [entry.file, new Set(entry.lines)]));
   const seen = new Map<string, Set<string>>();
-  for (const file of files) {
-    const text = read(file);
-    if (text === undefined) continue;
-    text.split("\n").forEach((line, index) => {
-      if (!HANGUL.test(line)) return;
-      const trimmed = line.trim();
-      if (allowed.get(file)?.has(trimmed)) {
-        if (!seen.has(file)) seen.set(file, new Set());
-        seen.get(file)!.add(trimmed);
-        return;
-      }
-      problems.push(`${file}:${index + 1}: Hangul outside the allowlist: ${trimmed.slice(0, 80)}`);
-    });
+  for (let offset = 0; offset < files.length; offset += HANGUL_READ_BATCH_SIZE) {
+    const batch = files.slice(offset, offset + HANGUL_READ_BATCH_SIZE);
+    const texts = await Promise.all(batch.map(read));
+    for (const [fileIndex, file] of batch.entries()) {
+      const text = texts[fileIndex];
+      if (text === undefined || !HANGUL.test(text)) continue;
+      text.split("\n").forEach((line, index) => {
+        if (!HANGUL.test(line)) return;
+        const trimmed = line.trim();
+        if (allowed.get(file)?.has(trimmed)) {
+          if (!seen.has(file)) seen.set(file, new Set());
+          seen.get(file)!.add(trimmed);
+          return;
+        }
+        problems.push(`${file}:${index + 1}: Hangul outside the allowlist: ${trimmed.slice(0, 80)}`);
+      });
+    }
   }
   for (const entry of allowlist) {
     if (!files.includes(entry.file)) continue;
@@ -113,7 +132,14 @@ export function findHangulViolations(
 }
 
 export function readTextOrUndefined(root: string, file: string): string | undefined {
-  const buf = readFileSync(join(root, file));
+  return decodeText(readFileSync(join(root, file)));
+}
+
+export async function readTextOrUndefinedAsync(root: string, file: string): Promise<string | undefined> {
+  return decodeText(await readFile(join(root, file)));
+}
+
+function decodeText(buf: Buffer): string | undefined {
   if (buf.includes(0)) return undefined;
   return buf.toString("utf8").replace(/\r\n/g, "\n");
 }

@@ -33,7 +33,7 @@
 | `.github/workflows/fork-release-windows.yml` | 只在 `SanHsien/opencodex` 執行：tag（`fork/v*`）或手動觸發，建置未簽章 Windows MSI 並附到本 fork 的 GitHub release；不使用上游簽章／updater 祕鑰 |
 | 桌面自動更新 | `tauri.conf.json` 的 `createUpdaterArtifacts` 為 false、`plugins.updater.endpoints` 為空，不會檢查上游 release |
 | 更新路徑 | 本 fork 沒有 npm 套件，registry 只會回上游版本，所以 `ocx update`、dashboard 更新工作、版本查詢全部關閉（`src/update/fork-source.mjs`，預設 `selfUpdateAllowed: false`）；release notes 與下載連結一律指向 `SanHsien/opencodex` releases。`tests/ci-workflows/fork-hygiene.test.ts` 擋 `src/update`、launcher、桌面 updater 出現 `lidge-jun/opencodex`，以及任何產品碼連到上游 releases |
-| Hangul（韓文）檢查 | 本 fork 只留英文與繁中。`src/`、`gui/src/`、`scripts/`、`desktop/`、`bin/` 出現 Hangul 即測試失敗；唯一例外是 `tools/fork-hygiene-guards.ts` 的 `HANGUL_ALLOWLIST`（逐檔、逐行完全比對，用來比對使用者／模型產生的韓文，如 Cursor 工具敘述偵測、prompt-lint 的韓文身分規則）。新增例外必須附理由；allowlist 的行不存在了也會失敗（防過期） |
+| Hangul（韓文）檢查 | 本 fork 只留英文與繁中。檢查 `src/`、`gui/src/`、`gui/classic/src/`、`scripts/`、`desktop/`、`bin/` 內 Git 已追蹤的文字檔，讀取工作樹中的內容，涵蓋尚未暫存的編輯。唯一例外是 `tools/fork-hygiene-guards.ts` 的 `HANGUL_ALLOWLIST`（逐檔、逐行完全比對，用來比對使用者／模型產生的韓文，如 Cursor 工具敘述偵測、prompt-lint 的韓文身分規則）。新增例外必須附理由。allowlist 的行不存在了也會失敗（防過期） |
 
 本 fork 以本機主線的產品行為與維護規則為準，採用的上游修正須記錄來源及驗證。
 

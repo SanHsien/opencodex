@@ -13,7 +13,9 @@ import {
   HANGUL_ALLOWLIST,
   HANGUL_ROOTS,
   listTextFiles,
+  listTrackedTextFiles,
   readTextOrUndefined,
+  readTextOrUndefinedAsync,
   REMOVED_CI_JOBS,
   REMOVED_DIRECTORIES,
   REMOVED_FILES,
@@ -615,20 +617,40 @@ describe("upstream checker", () => {
 const TREE_SCAN_TIMEOUT_MS = 60_000;
 
 describe("fork Hangul hygiene", () => {
-  const read = (file: string) => readTextOrUndefined(ROOT, file);
+  const read = (file: string) => readTextOrUndefinedAsync(ROOT, file);
 
-  test("product code outside the allowlist contains no Hangul", () => {
-    const files = listTextFiles(ROOT, HANGUL_ROOTS);
+  test("product code outside the allowlist contains no Hangul", async () => {
+    const files = listTrackedTextFiles(ROOT, HANGUL_ROOTS);
     expect(files.length).toBeGreaterThan(1000);
-    expect(findHangulViolations(files, read)).toEqual([]);
+    expect(await findHangulViolations(files, read)).toEqual([]);
  }, TREE_SCAN_TIMEOUT_MS);
 
-  test("the guard fails on a Korean UI string and on a stale allowlist line", () => {
+  test("tracks product text and ignores untracked worktree content", async () => {
+    const dir = mkdtempSync(join(ROOT, "src", ".hangul-hygiene-"));
+    try {
+      const untracked = join(dir, ".codex-wt", "other", "src", "sample.txt");
+      mkdirSync(dirname(untracked), { recursive: true });
+      writeFileSync(untracked, "\uD55C\uAE00", "utf8");
+      const rel = relative(ROOT, untracked).replaceAll("\\", "/");
+      const tracked = HANGUL_ALLOWLIST[0].file;
+      const files = listTrackedTextFiles(ROOT, ["src"]);
+      expect(files).toContain(tracked);
+      expect(files).not.toContain(rel);
+      // Drop the exemptions for this real tracked file to exercise the full read and detection path.
+      const problems = await findHangulViolations(files.filter(file => file === tracked || file === rel), read, []);
+      expect(problems.length).toBeGreaterThan(0);
+      expect(problems.every(problem => problem.startsWith(`${tracked}:`))).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("the guard fails on a Korean UI string and on a stale allowlist line", async () => {
     const sample = new Map([
       ["src/cli/sample.ts", 'console.log("설정을 적용했습니다");'],
       ["src/adapters/cursor/envelope-echo.ts", "// nothing Korean left"],
     ]);
-    const problems = findHangulViolations([...sample.keys()], file => sample.get(file));
+    const problems = await findHangulViolations([...sample.keys()], file => sample.get(file));
     expect(problems.some(p => p.startsWith("src/cli/sample.ts:1:"))).toBe(true);
     expect(problems.some(p => p.includes("stale allowlist line"))).toBe(true);
   });

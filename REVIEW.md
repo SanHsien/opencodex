@@ -1112,17 +1112,17 @@ Codex（gpt-6.1-sol，唯讀）覆核 ensure 並行修正與「只有 ctime 變�
 
 | 上游 PR | 修復或測試契約 | 修復提交 |
 |---|---|---|
-| #8571 | 固定 usage scanner 檢查點時鐘 | `FIX_COMMIT_SHA` |
-| #8568 | 長 Claude tk 保留 session 身分 | `FIX_COMMIT_SHA` |
-| #8709 | 大型歷史索引的整合檢查預算 | `FIX_COMMIT_SHA` |
-| #8695 | Zed 分片的換行掃描 | `FIX_COMMIT_SHA` |
-| #8588 | Anthropic extra usage 耗盡時走下一 combo 目標 | `FIX_COMMIT_SHA` |
-| #8754 | 未完成的撤銷阻擋路由修改 | `FIX_COMMIT_SHA` |
-| #8566 | WorkBuddy 配額保留精確小數 | `FIX_COMMIT_SHA` |
-| #8698 | WHAM 證明主帳號已無月視窗時清除舊值 | `FIX_COMMIT_SHA` |
-| #8767 | SSE 續流測試從 fixture readiness 計時 | `FIX_COMMIT_SHA` |
-| #8429 | 固定 ZCode fixture 與 GUI lint runtime | `FIX_COMMIT_SHA` |
-| #8769 | Qoder MCP、Windows 本機 liveness 與 served-runtime discovery | `FIX_COMMIT_SHA` |
-| #8819 | 儲存掃描測試等候原生主帳號啟動 | `FIX_COMMIT_SHA` |
-| #8781 | Windows gated sync／plan 探測供應中的安裝 | `FIX_COMMIT_SHA` |
-| #8796 | 裸服務旗標的 client runtime 拒絕交接 | `FIX_COMMIT_SHA` |
+| #8571 | 固定 usage scanner 檢查點時鐘 | `9441f98a1c` |
+| #8568 | 長 Claude tk 保留 session 身分 | `9441f98a1c` |
+| #8709 | 大型歷史索引的整合檢查預算 | `9441f98a1c` |
+| #8695 | Zed 分片的換行掃描 | `9441f98a1c` |
+| #8588 | Anthropic extra usage 耗盡時走下一 combo 目標 | `9441f98a1c` |
+| #8754 | 未完成的撤銷阻擋路由修改 | `9441f98a1c` |
+| #8566 | WorkBuddy 配額保留精確小數 | `9441f98a1c` |
+| #8698 | WHAM 證明主帳號已無月視窗時清除舊值 | `9441f98a1c` |
+| #8767 | SSE 續流測試從 fixture readiness 計時 | `9441f98a1c` |
+| #8429 | 固定 ZCode fixture 與 GUI lint runtime | `9441f98a1c` |
+| #8769 | Qoder MCP、Windows 本機 liveness 與 served-runtime discovery | `9441f98a1c` |
+| #8819 | 儲存掃描測試等候原生主帳號啟動 | `9441f98a1c` |
+| #8781 | Windows gated sync／plan 探測供應中的安裝 | `9441f98a1c` |
+| #8796 | 裸服務旗標的 client runtime 拒絕交接 | `9441f98a1c` |

@@ -104,6 +104,8 @@ ocx link routes order --link-id <id> --routes <alias,alias,...>
 - **Relay fallback and privacy.** When a direct route is blocked, the link falls back to the relay; the relay carries SSH-encrypted bytes only. Route names are SSH host aliases: they appear in the Home's `ocx link status` and route commands, and never in diagnostics or logs.
 - **Downgrading.** An older Home rejects a link store that lists routes. Remove the extra routes (`ocx link routes remove`) before running an older release.
 
+If a revoke stopped before completion, a route edit returns `link_retirement_pending`. Finish that revoke before changing the routes.
+
 ## What a Child shows and manages
 
 A Child runs on the Home's providers, accounts and settings, so the Home is where you change them.
@@ -187,6 +189,8 @@ To see how much a link carries, run `ocx link status --json`. Each link has a `t
 Between a Child and a Home that both run this version, the Child compresses large model requests (above 1 KiB, up to 16 MiB, with no encoding of their own) with zstd before they cross the link, each request on its own. It does so only after the Home has said, on the link itself, that it accepts them, so a Child linked to an older Home sends requests as before. The Home refuses a compressed request that would expand more than 200 times past 8 MiB, which protects it from compression bombs. The SSH connection itself is not compressed.
 
 To turn this off, set `"linkRequestCompression": false` in the Home's `config.json` and restart the Home. It then stops offering compression on the link, and its Children send requests uncompressed, exactly as before. Compression has one cost to weigh. Someone who can put chosen text into a request next to a secret and see the size of many such requests can guess the secret from how well each request compresses. On a link that means a relay operator or anyone on the network path, because the tunnel hides what a request says but not how large it is. It is on by default because that needs both control over text inside the conversation and a view of each request's size, while it cuts the bytes sent toward the Home by more than half.
+
+If the live Windows client runtime has only the legacy `OCX_SERVICE=1` marker, `ocx restart` refuses the handoff, sync defers it, and `ocx disconnect` leaves the runtime serving. Use `ocx service repair` for a background service. For a companion proxy started by `ocx claude`, `ocx codex`, or `ocx opencode`, stop it and start the companion again. Windows sync and plan probes prefer the install that serves the Child when its recorded command is usable.
 
 ## Troubleshooting
 

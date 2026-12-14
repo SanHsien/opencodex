@@ -83,6 +83,10 @@ ocx disconnect
 
 若要中斷由 Child 發起的連結，請在 Child 上執行 `ocx disconnect`。這個命令會中斷用戶端通道，並透過 SSH 在 Home 上撤銷連結。如果 Home 撤銷失敗，命令會輸出：`Home revoke failed; run ocx link revoke --link-id <linkId> on the home.`
 
+如果撤銷尚未完成，新增、移除或重排路由會收到 `link_retirement_pending`。請先完成撤銷。
+
+Windows 上，只有舊版 `OCX_SERVICE=1` 標記的 client runtime 缺乏明確的擁有者證據。`ocx restart` 會拒絕交接，sync 會延後重啟，`ocx disconnect` 會保留仍在執行的 proxy。背景服務請執行 `ocx service repair` 重新註冊。由 `ocx claude`、`ocx codex` 或 `ocx opencode` 啟動的 proxy，請先停止再從原命令啟動。Windows 的 sync 與更新計畫探測會優先使用 Child 在 serving census 記錄的可執行安裝版本。
+
 ## 疑難排解
 
 某個步驟失敗時，儀表板會顯示原因，且在 SSH 有回報時，於訊息下方顯示取自其最後一行非空錯誤的簡短、已清理的提示。即使遠端 shell 輸出非 UTF-8 文字，遠端 shell 的錯誤也可以出現在那裡；OpenCodex 會移除終端控制碼、連結金鑰與 URL 查詢字串，並限制提示的長度。

@@ -1847,3 +1847,37 @@ Windows 服務停止路徑的實機條件列入 `ROADMAP.md`：`ocx service stop
 修正（只動測試，不動產品碼）：檔內以 `Date.now()` 往後 30／60／90／180 天（取整到秒）定義 `DEADLINE_NEAR`／`NEXT`／`THEN`／`FAR`，保持原本的先後順序；`tests/fixtures/mistral-budget.json` 的字面 `reset_at` 是另一個測試檔也在用的共用 fixture，不改，改在本檔把它覆寫成 `DEADLINE_NEAR`（有一個案例刻意省略 `reset_at`，期待沿用 fixture 的 deadline，兩者必須同一個值）。順手排除了 `2027-01-01` 這一顆更近的炸彈（約 3 週後）。改的是上游檔案；上游若自己改成相對時間就採用上游版本。
 
 **未處理（沒有可證實的根因）**：`standalone binds proof to the final provider destination`（`tests/codex-integration/codex-launcher-endpoint.test.ts`，預設 5 秒逾時）在 run 48222978947（12-09）曾在 12/14 以 5548ms 逾時；同一測試在 run 48497051040 為 1619ms 通過、同檔的 `direct client requires its own listener proof` 為 1541ms。測試經 `makeCodexLaunchFixturePrivate` 起一個 PowerShell 設 ACL，加上 fixture 位置探測也各起一個，耗時約 1.5 秒，偶發拉長到 3.5 倍符合冷啟動／防毒掃描停滯，但目前只有一次逾時的紀錄，沒有量到停在哪一步，所以不加大逾時也不加重試。觸發重看：同一測試再逾時時，先在該測試內記下 `makeCodexLaunchFixturePrivate` 與 `fixtureLocation` 各自耗時再判斷。另一個單次紀錄：run 47999323767 的 10/14 `async reconciliation publication failure fences: harden`（11.7 秒），之後沒再出現。
+
+## 2026-12 full upstream review, batch 1
+
+以 `aa4cc21f2f` 的 fork 比對。指定檔案無讀取權限，改從本機 Git 重建 `873ec9b3b8..ee56d838fe` 的 25 筆非合併提交，首尾符合指定 SHA。
+
+| 序 | 上游 SHA | PR | 決定 | Fork 證據與重看條件 |
+|---:|---|---:|---|---|
+| 1 | `0472cc35d6` | #8572 | skip | 說明只涉及 launchd kickstart 後的探測。Windows 用 Task Scheduler／WinSW。恢復 macOS 時再看。 |
+| 2 | `64696ca699` | #8576 | skip | `claude-keychain-healthz.test.ts` 修改的案例只在 darwin 執行。啟用 macOS Keychain CI 時再看。 |
+| 3 | `aa33c83f68` | #8571 | adopt | `usage-ledger-scanner.test.ts` 在第 4 次訊號讀取注入改寫，真實時鐘會改變 yield。固定時鐘並還原。掃描器檢查點變動時重跑。 |
+| 4 | `29e4622985` | #8568 | adopt | `conversationIdFromClaudeMetadata` 先限長會丟失長 tk 背後的 session。先移除 tk，再對餘下的身分套用原上限。Claude metadata 合約變動時重跑。 |
+| 5 | `53c1b4ca7b` | #8709 | adopt | `RequestHistoryIntegrityMonitor` 固定 30 秒會限制大型索引的 quick_check。按每代檔案大小提高預算，上限 15 分鐘。索引格式改動時重跑。 |
+| 6 | `3972613e4c` | #8695 | adapt | `zed.ts` 每次讀取重掃未完成行。只在新片段含換行時掃描，測試改用漢字保留跨位元組 Unicode 覆蓋。換 Zed framing 時重跑。 |
+| 7 | `d842c1352e` | #8588 | adopt | `decideComboFailure` 的一般 400 分支截斷計費不足的 OAuth 回應。具結構證據的確切額度訊息可換目標。供應商錯誤碼或 combo 分類改動時重跑。 |
+| 8 | `c99f8de631` | #8754 | adapt | `link-route-edit.ts` 探測前與設定鎖內都查移除收據。採 #8678 的 API、CLI、測試及雙語說明。#8723 的 POSIX 權限文案留待 POSIX Child 支援調整。#8696 的 Rust 完成階段與 GUI 清理提示待 Windows 原生 Child 中斷測試可執行時重看。 |
+| 9 | `4cbe4beb00` | #8590 | skip | `devin/cloud-direct/chat.ts` 已有指令層改寫。此差異新增詞句替換與可選的 history／tool args 改寫以通過 Cognition 拒絕，會改變引用資料。供應商公布相容輸入格式時重看。 |
+| 10 | `6a8e862a48` | #8566 | adopt | `workbuddy-credit-balance.ts` 先轉 Number 可能把配額門檻兩側的十進位數折成相同值。保留有界精確文字與舊數值相容性。配額 DTO 變動時重跑。 |
+| 11 | `33a9041ac3` | #8765 | skip | 只改已刪除的西班牙文，而且依賴未採用的 #8590。恢復該語系且採入 Devin 新合約時重看。 |
+| 12 | `a83d03eb83` | #8698 | adopt | `parseMainPolicyUsageQuota` 原先只證明短窗缺席，主帳號改用池帳號的完整 WHAM 觀測證據判斷月窗。WHAM 視窗結構改動時重跑。 |
+| 13 | `e792c9dce4` | #8767 | adapt | SSE 測試由 fork 預暖改為逐例 readiness，沿用共享冷啟動預算與獨立 2.5 秒串流期限。SSH capture 已等候檔案及內容。子行程通訊契約改動時重跑。 |
+| 14 | `c5f9ba3a55` | #8429 | adapt | 採 ZCode 無 bootstrap 的 fixture 與 GUI oxlint 的 Bun runtime，保留 fork 的 doctor scripts。POSIX npm 計畫案例與 macOS Desktop fixture 於恢復對應測試平台時重看。 |
+| 15 | `bd712ac0f4` | #8768 | defer | API-key catalog 移頁、Astro 導覽與文件 oracle 重排，無 provider registry 差異。下次 catalog 更新時同步英／繁中頁、核對舊錨點，再跑文件 build 與 catalog oracle。 |
+| 16 | `1d10758fa6` | #8770 | defer | `buildChildEnv` 延用 fork 的 quiet env。上游把 entrypoint 改為 opencodex 的理由是計費倍率差異。確認 Anthropic 明確允許該整合標識及其計費用途後再重看。 |
+| 17 | `915a5c86c4` | #8769 | adapt | 採 Qoder MCP 設定、`resolve` 的本機介面 bind 證據及 JSON refusal、Windows served-runtime discovery／inspection，保留 fork 的排程 ownership 與 PowerShell 引數處理。OAuth 貼上清理待 Add Provider 與 Providers 兩入口的專項安全審查。Quarantine 變更待 fork hosted 重跑證據。 |
+| 18 | `7b4b3958d1` | #8530 | defer | `connect.ts`、`desktop-remote-store.ts` 與 lifecycle lock 同改斷線事務。待 Windows 專項能驗證 ACL 後取得鎖、prepared receipt 失敗原子性、使用者 TOML／CRLF 與 Desktop 備份復原時，連同第 21 筆 O7 路徑修正採入。 |
+| 19 | `b378a43d81` | #8766 | defer | fork 的 `native-main-auth-file.ts` reader 有分歧。保留可用登入跨檔案讀取需先做憑證專項審查，跑過 Windows 刪除、換帳號、撤銷、未完成改寫及 refresh ownership 回歸再採。 |
+| 20 | `e87572127d` | #8763 | defer | `responses/core.ts` 的回應契約會在 15 秒後承諾 HTTP 200，最終失敗改走 SSE，該檔也受行數上限約束。重現 Windows 中介層 combo preflight 閒置中斷時，驗證消費端的 200／response.failed 與斷線取消後重看。 |
+| 21 | `595de1e493` | #8791 | skip | O7 fixture 依賴第 18 筆。Messages overflow 已有 fork Windows 切片與子行程期限，維持案例覆蓋。fork hosted lane 重現同批耗盡時重看 quarantine。 |
+| 22 | `f329892401` | #8799 | defer | `usageLogRevisionKey` 的 ctime 是快取失效證據。待 Windows fixture 能同時證明 ACL-only 更動可重用、同長改寫並還原 mtime 仍失效後再改，例如在 ChangeTime 單獨更動時驗證摘要。 |
+| 23 | `347ca0c6d1` | #8819 | adapt | `api-storage.test.ts` 與原生主帳號首次寫入競跑。兩案例都等待 startup gate，保留清冊精確相等檢查，並用共用 helper 等背景工作釋放 Windows 檔案後才清理。啟動協調檔案變動時重跑。 |
+| 24 | `e03e5904df` | #8781 | adapt | Windows gated sync／plan 原先仍挑固定候選。沿用第 17 筆的 serving census 與 14-bit packing 以符合 cmd.exe 預算，保留 fork 更新來源與引數轉義。調整服務版型、census 或壓縮格式時重跑。 |
+| 25 | `ee56d838fe` | #8796 | adapt | `classifyClientRestartSupervisor` 原先從服務可用性推論只持裸旗標的程序。新增 `legacy-flag` 供 restart、sync、disconnect 遵循並提示重新註冊。調整 WinSW／工作排程 owner 證據時重跑。 |
+
+本批 6 筆採用、8 筆適配、6 筆延後、5 筆跳過。Windows 執行證據見本批交付回報。較廣 focused run 的子行程門檻與 ACL 失敗以 `aa4cc21f2f` 的乾淨來源比對。Windows 收據 fixture 採共用子行程預算，儲存 fixture 採共用背景清理與伺服器預算。完整 Windows CI 仍待提交後驗證。

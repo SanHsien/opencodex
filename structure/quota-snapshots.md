@@ -26,3 +26,5 @@ Atomic replacement and account identity checks stay with the existing writer and
 `tests/providers/provider-account-quota-persistence.test.ts` check real disk contents under
 controlled timers: idle debounce, consecutive sustained-update windows, cancellation and
 home reset, removed rows, latest provider callbacks, and recovery after a failed write.
+
+A complete, allowed WHAM observation can retire a carried monthly tuple for the main account and for a pool account. Unreadable or malformed observations supply no absence proof.

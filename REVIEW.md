@@ -1105,3 +1105,24 @@ Codex（gpt-6.1-sol，唯讀）覆核 ensure 並行修正與「只有 ctime 變�
 ## 2026-12-12：Windows Codex 啟動 fixture 逾時
 
 修正於 `90228c7010`（2026-12-12）。`standalone binds proof` 的 Windows 所有權拒絕案例原先在 Bun 的 5 秒內依序啟動三次 PowerShell，分別設定私有 ACL、獨立檢查所有權、由啟動流程再檢查同一份 ACL。共用 fixture 移除獨立檢查，保留實際啟動流程的 `ownership` 拒絕原因、零次 token 讀取及未注入 token 的斷言。
+
+## 2026-12-14：上游逐筆審查第 1 批
+
+提交時以實際 SHA 替換 `FIX_COMMIT_SHA`。
+
+| 上游 PR | 修復或測試契約 | 修復提交 |
+|---|---|---|
+| #8571 | 固定 usage scanner 檢查點時鐘 | `FIX_COMMIT_SHA` |
+| #8568 | 長 Claude tk 保留 session 身分 | `FIX_COMMIT_SHA` |
+| #8709 | 大型歷史索引的整合檢查預算 | `FIX_COMMIT_SHA` |
+| #8695 | Zed 分片的換行掃描 | `FIX_COMMIT_SHA` |
+| #8588 | Anthropic extra usage 耗盡時走下一 combo 目標 | `FIX_COMMIT_SHA` |
+| #8754 | 未完成的撤銷阻擋路由修改 | `FIX_COMMIT_SHA` |
+| #8566 | WorkBuddy 配額保留精確小數 | `FIX_COMMIT_SHA` |
+| #8698 | WHAM 證明主帳號已無月視窗時清除舊值 | `FIX_COMMIT_SHA` |
+| #8767 | SSE 續流測試從 fixture readiness 計時 | `FIX_COMMIT_SHA` |
+| #8429 | 固定 ZCode fixture 與 GUI lint runtime | `FIX_COMMIT_SHA` |
+| #8769 | Qoder MCP、Windows 本機 liveness 與 served-runtime discovery | `FIX_COMMIT_SHA` |
+| #8819 | 儲存掃描測試等候原生主帳號啟動 | `FIX_COMMIT_SHA` |
+| #8781 | Windows gated sync／plan 探測供應中的安裝 | `FIX_COMMIT_SHA` |
+| #8796 | 裸服務旗標的 client runtime 拒絕交接 | `FIX_COMMIT_SHA` |

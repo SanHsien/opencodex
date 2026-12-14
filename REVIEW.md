@@ -1131,9 +1131,9 @@ Codex（gpt-6.1-sol，唯讀）覆核 ensure 並行修正與「只有 ctime 變�
 
 | 修正 | 上游 | 修復 commit |
 |---|---|---|
-| 原生 Responses SSE 採明確的停滯預算，搜尋延續亦受限 | `a0ea106ceb` #8782 | `FIX_COMMIT_SHA` |
-| 所有 Remote Link relay turn 隨用戶端讀取控制上游讀量 | `3fcf91d0a8` #8785 | `FIX_COMMIT_SHA` |
-| ownership manifest 競跑測試處理 busy refusal 並驗證 tombstone | `3a84020d79` #8822 | `FIX_COMMIT_SHA` |
-| 測試執行鎖在 Windows 暫時拒絕更名時保留世代所有權 | `858ea8d88d` #8823 | `FIX_COMMIT_SHA` |
-| live-cancel fixture 阻斷 quota prime 的外部 credential 讀取 | `a43627883f` #8828 | `FIX_COMMIT_SHA` |
-| Combo target 繼承 Remote Link 的讀取節奏，父 turn 保有終態通知 | `25a9b99165` #8837 | `FIX_COMMIT_SHA` |
+| 原生 Responses SSE 採明確的停滯預算，搜尋延續亦受限 | `a0ea106ceb` #8782 | `edda4a4c9f` |
+| 所有 Remote Link relay turn 隨用戶端讀取控制上游讀量 | `3fcf91d0a8` #8785 | `edda4a4c9f` |
+| ownership manifest 競跑測試處理 busy refusal 並驗證 tombstone | `3a84020d79` #8822 | `edda4a4c9f` |
+| 測試執行鎖在 Windows 暫時拒絕更名時保留世代所有權 | `858ea8d88d` #8823 | `edda4a4c9f` |
+| live-cancel fixture 阻斷 quota prime 的外部 credential 讀取 | `a43627883f` #8828 | `edda4a4c9f` |
+| Combo target 繼承 Remote Link 的讀取節奏，父 turn 保有終態通知 | `25a9b99165` #8837 | `edda4a4c9f` |

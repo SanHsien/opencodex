@@ -1881,3 +1881,39 @@ Windows 服務停止路徑的實機條件列入 `ROADMAP.md`：`ocx service stop
 | 25 | `ee56d838fe` | #8796 | adapt | `classifyClientRestartSupervisor` 原先從服務可用性推論只持裸旗標的程序。新增 `legacy-flag` 供 restart、sync、disconnect 遵循並提示重新註冊。調整 WinSW／工作排程 owner 證據時重跑。 |
 
 本批 6 筆採用、8 筆適配、6 筆延後、5 筆跳過。Windows 執行證據見本批交付回報。較廣 focused run 的子行程門檻與 ACL 失敗以 `aa4cc21f2f` 的乾淨來源比對。Windows 收據 fixture 採共用子行程預算，儲存 fixture 採共用背景清理與伺服器預算。完整 Windows CI 仍待提交後驗證。
+
+## 2026-12 full upstream review, batch 2
+
+以 fork `aa4cc21f2f` 與第 1 批決策清冊為依據。依 519 筆非合併提交的原順序審查第 26–50 筆。
+
+| 序 | 上游 SHA | PR | 決定 | Fork 證據與重看條件 |
+|---:|---|---|---|---|
+| 26 | `49ed552989` | #8778（#8740、#8750） | defer | `generic-account-failover.ts` 的 Antigravity 輪轉共用游標，`gcp-adc.ts` 有來源世代與 token 快取。候選範圍同時改 OAuth 重送、配額家族、ADC 與 dashboard。先做 Windows 憑證專項，連同第 44、45、47 筆驗證世代切換、停權分類與有界重送後再採。 |
+| 27 | `96bae5467e` | #8783 | defer | `planVideoBridge` 目前只選 xAI，並固定 registry URL。新增 `images.videoProvider` 會開放其他帶金鑰的目的地。等第 49 筆的目的地驗證與新設定一起通過雙語、DNS／proxy 及 submit／poll 回歸再採。 |
+| 28 | `71d8dc6a00` | #8786（#8113） | defer | `auth-context.ts` 的 main hard-lock 拒絕依配額快照。上游加拒絕前的限次 usage 讀取。等第 1 批第 12 筆的 WHAM 月窗證據落地，再驗證 stale／fresh、並行租約、登入切換與取消，連同第 45 筆的測試修正。 |
+| 29 | `cdb0dbd164` | #8780 | skip | 上游 `release.yml` 的簽章結果彙整適用官方發版。本 fork 的 `fork-release-windows.yml` 交付未簽章 MSI。若 fork 啟用簽章，再以本線 `fork/v*` 產物建立結果證據。 |
+| 30 | `a0ea106ceb` | #8782（#8206） | adapt | `passthrough-delivery.ts` 的原生 SSE 轉送漏用明確 stall budget。採用首段／搜尋延續的 byte-silence guard、單一 clock 與 `upstream_stall_timeout`，同步繁中和 fork 測試清冊。變更 relay、reset selection 或搜尋延續時重跑。 |
+| 31 | `3fcf91d0a8` | #8785 | adapt | `link-listener.ts` 原先依 WebSocket 功能開關才登記 HTTP relay 的 pacing。所有 relay turn 都登記，log 欄位仍由開關控制。真實 Home 案例沿用 fork 的 server 測試預算。改 listener 或 relay 讀取節奏時重跑。 |
+| 32 | `3c8e1e7285` | #8795 | skip | `src/update/fork-source.mjs` 關閉自更新，Tauri updater endpoints 為空。fork 由 GitHub release 下載 MSI 手動覆蓋。若維護者批准 fork updater 與簽章信任鏈，再審安裝與回復流程。 |
+| 33 | `3a84020d79` | #8822 | adapt | `config-ownership-concurrent-record.test.ts` 在競跑時原只試一次 uninstall。只重試 busy refusal，驗證拒絕期無 tombstone，並在放行 Windows 子行程前強制覆蓋一次拒絕。ownership lock 或拒絕合約變動時重跑。 |
+| 34 | `858ea8d88d` | #8823 | adopt | `reclaimStaleLock` 在 Windows `EACCES`／`EPERM` 時會提早放掉 generation gate。持 gate 在兩秒內重試且核對世代，等待者只在公告或逾時讀 owner；以 transient-rename fixture 驗證。改 lock generation 協定時重跑。 |
+| 35 | `da021e37dc` | #8824 | skip | `update-process-allowlist.ts` 原樣適用現有 launcher。本 fork 跳過第 32 筆，沒有 `--desktop` 自更新新分支。新增 fork launcher 路由時再核對 allowlist。 |
+| 36 | `a43627883f` | #8828 | adopt | `server-live-cancel.test.ts` 原只 mock 請求 credential resolver。另用 quota-prime resolver seam 阻斷 fixture 的外部取 token，等背景工作結束才還原。quota startup 或 resolver 生命週期變動時重跑。 |
+| 37 | `277d9771bc` | #8789（#7965） | defer | `core-errors.ts` 目前的 503 有 `combo_unavailable` 和既有重試提示。等有客戶端消費 `error.combo` 的需求，再一起驗證本線排除原因、failover、`Retry-After` 和 Messages／Responses 的錯誤形狀。 |
+| 38 | `cd36476eb8` | #8793（#7427） | defer | 原生 passthrough 與 JEV 仍依 provider usage 做本線計量。等有缺 usage 的實際 provider 需要填補，先證明 HTTP 標記可見且估算不進 JEV、spend、quota 或無標記 transport。 |
+| 39 | `e62140c454` | #8790（#7958） | defer | fork 有既有 `upstream-retry.ts` send budget，沒有 offline wait。等 Windows 斷線／睡眠案例能區分 pre-connect 與可能已送達的請求，再連同第 42、48、50 筆驗證一次重送、實際 egress、取消和記帳。 |
+| 40 | `ca882fe2f2` | #8787 | defer | fork 的 Anthropic adapter 目前使用既有 request effort；上游為實驗功能，新增跨回合 effort history 與 prompt 改寫。等供應商確認語意且 Windows fixture 能證明 cache 效益、工具／重試一致與歷史隔離時重看。 |
+| 41 | `a8d1491c30` | #8830 | skip | `src/types/config.ts` 已是 routing profile 型別的匯出入口。此筆拆檔並原路徑 re-export，功能無變動。後續 profile 改造遇到行數預算或實際維護需求時再拆。 |
+| 42 | `3ef14ad572` | #8831（#7958） | defer | fork 的 `provider-outbound.ts` 已解析實際 egress；目前無 offline probe。採第 39 筆時一起驗證 direct、proxy 與 `NO_PROXY` 實際解析的主機。 |
+| 43 | `147b59fd99` | #8840 | skip | `claude-cli-fixture-stdout-flush.test.ts` 把會截斷的案例以 `ASYNC_STDOUT_PIPES` 限在非 Windows，另有 Windows 同步 pipe 案例。恢復 POSIX CI 或 Bun 改變 Windows pipe 合約時重看。 |
+| 44 | `c840e6d135` | #8835 | defer | fork 的 `antigravity-validation-refusal.ts` 仍是第 26 筆之前的分類。採第 26 筆時一起以 Google `PERMISSION_DENIED` 結構證據區分權限拒絕與 OAuth 失效，驗證一般 403 維持原樣。 |
+| 45 | `be4843381a` | #8836 | defer | `gcp-adc.ts` 快取目前無第 26 筆的新驗證狀態。採 ADC 探測時一起驗證選定帳號／ADC 來源一致性與探測強制新交換；主帳號測試修正跟第 28 筆走。 |
+| 46 | `25a9b99165` | #8837 | adapt | `core-combo.ts` 為 target 建新 log context。用父 turn 的 pacing 綁定各子 context，只有父 context 送 terminal 通知；保留 fork 文件與 Windows 可跑的測試，Linux VmHWM 紀錄不帶入。改 combo preflight 或 log ownership 時重跑。 |
+| 47 | `18bb646ddf` | #8839 | defer | fork 沒有第 26 筆新增的 5xx fault hop。採第 26 筆時合併此修正，驗證 429 替換後的 5xx 只取得一次額外嘗試，且舊憑證世代不能寫入冷卻。 |
+| 48 | `8c948a43a7` | #8832（#7958） | defer | fork 有 xAI／Mistral 自有 fetch wrapper，沒有 offline wait。採第 39 筆時驗證自有 egress-transparent wrapper 能等待，任意自訂 executor 仍略過。 |
+| 49 | `950b7d9570` | #8838 | defer | fork 現有 video plan 固定 xAI registry HTTPS，submit／poll 已拒絕轉址。移植時仍需用共用 egress 驗證實際 DNS。先驗證固定 xAI 的 direct、VPN／TUN、proxy、私網拒絕和雙向相容，再與第 27 筆自訂目的地變更一起做安全審查。 |
+| 50 | `095b629086` | #8833（#7958） | defer | fork 的 `request-failure-model.ts` 已區分 transport 與帳號失敗，未引入 offline resend 分類。採第 39 筆時驗證取消保留 DNS neutral 標籤，使用新連線重送，且英／繁中 Logs 能識別該嘗試。 |
+
+本批 2 筆採用、4 筆適配、14 筆延後、5 筆跳過。第 1 批已在本機 `origin/main` 落地，整合本批時需合併兩批紀錄與測試清冊。上游水位保留。
+
+Windows 驗證：`bun run typecheck` 通過。以 Windows PowerShell 執行 `tools/dev_check.ps1`，44 項 hygiene 測試及 12 份文件相對連結通過。原生 SSE 6 項、搜尋橋接 70 項、stalled reader 13 項、Remote Link 日誌 16 項、WebSocket holds 19 項、test-run lock 15 項、live cancellation 2 項及 ownership 競跑 2 項通過。ownership 整檔的 manifest 大小上限案例在本批與乾淨基底都超過既有 5 秒；Remote Link 原有 5 秒逾時也在乾淨基底重現，本批改用既有 server 預算後全檔通過。`structure:check` 以 Git index 為來源，待審閱者將新增 SSE 測試納入後驗證。完整 Windows CI 待整合後執行。

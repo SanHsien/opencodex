@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,7 +16,9 @@ import { linkStorePath } from "../../src/link/paths";
 import { writeLinkStore, type LinkStore } from "../../src/link/store";
 import { installIsolatedCodexHome, type IsolatedCodexHome } from "../helpers/isolated-codex-home";
 import { removeTreeWithRetry } from "../helpers/remove-tree";
+import { SERVER_BUDGET_MS } from "../helpers/test-budget";
 import { LinkWireClient, frameType } from "../helpers/link-ws-client";
+import * as linkTurn from "../../src/server/link-turn";
 import { failLinkTurnExpansion, markLinkTurnMissing, observeLinkTurnExpansion, type LinkTurnLogFields } from "../../src/server/link-turn";
 
 // Lane T5e1: the request-log fields of design 9.1 (transport, continuation, threadRef, turnRef), written only for
@@ -129,7 +131,7 @@ describe("through a real Home", () => {
     const row2 = await second;
     expect(row2.link).toMatchObject({ transport: "websocket", continuation: "full", continuationReason: "client", threadRef: row1.link!.threadRef });
     expect(row2.link!.turnRef).not.toBe(row1.link!.turnRef);
-  });
+  }, SERVER_BUDGET_MS);
 
   test("a relayed HTTP turn: http, full (client), refs from the thread-id header and turn id", async () => {
     const h = await home({ featureOn: true });
@@ -139,21 +141,36 @@ describe("through a real Home", () => {
     expect(entry.link).toMatchObject({ transport: "http", continuation: "full", continuationReason: "client" });
     expect(entry.link!.threadRef).toMatch(HEX64);
     expect(entry.link!.turnRef).toMatch(HEX64);
-  });
+  }, SERVER_BUDGET_MS);
 
   test("an unexpanded continuation the Home refuses is a miss with reason missing", async () => {
     const h = await home({ featureOn: true, stateless: true });
     const row = h.nextRow();
     expect(await relayHttp(h.port, request({ previous_response_id: "resp_unknown" }))).toBe(400);
     expect((await row).link).toMatchObject({ transport: "http", continuation: "miss", continuationReason: "missing" });
-  });
+  }, SERVER_BUDGET_MS);
 
   test("with the feature off, a relayed HTTP row carries no link field", async () => {
     const h = await home({ featureOn: false });
     const row = h.nextRow();
     expect(await relayHttp(h.port, request())).toBe(200);
     expect(await row).not.toHaveProperty("link");
-  });
+  }, SERVER_BUDGET_MS);
+
+  // #8601 owner decision: paced upstream reads apply to every relayed turn; only the log fields wait for the switch.
+  test.each([false, true])("a relayed HTTP turn reads its upstream only as its client drains (feature on: %p)", async featureOn => {
+    const paces = spyOn(linkTurn, "linkTurnPacesReads");
+    try {
+      const h = await home({ featureOn });
+      const row = h.nextRow();
+      expect(await relayHttp(h.port, request())).toBe(200);
+      const entry = await row;
+      // The delivery asked once for this turn's context, and the turn is paced.
+      expect(paces.mock.results.map(result => result.value)).toEqual([true]);
+      if (featureOn) expect(entry.link).toMatchObject({ transport: "http" });
+      else expect(entry).not.toHaveProperty("link");
+    } finally { paces.mockRestore(); }
+  }, SERVER_BUDGET_MS);
 });
 describe("the seam (src/server/link-turn.ts)", () => {
   const observer = (fields: LinkTurnLogFields | null | undefined) => ({ expanded() {}, expansionFailed() {}, terminal() {},

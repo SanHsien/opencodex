@@ -1917,3 +1917,41 @@ Windows 服務停止路徑的實機條件列入 `ROADMAP.md`：`ocx service stop
 本批 2 筆採用、4 筆適配、14 筆延後、5 筆跳過。第 1 批已在本機 `origin/main` 落地，整合本批時需合併兩批紀錄與測試清冊。上游水位保留。
 
 Windows 驗證：`bun run typecheck` 通過。以 Windows PowerShell 執行 `tools/dev_check.ps1`，44 項 hygiene 測試及 12 份文件相對連結通過。原生 SSE 6 項、搜尋橋接 70 項、stalled reader 13 項、Remote Link 日誌 16 項、WebSocket holds 19 項、test-run lock 15 項、live cancellation 2 項及 ownership 競跑 2 項通過。ownership 整檔的 manifest 大小上限案例在本批與乾淨基底都超過既有 5 秒；Remote Link 原有 5 秒逾時也在乾淨基底重現，本批改用既有 server 預算後全檔通過。`structure:check` 以 Git index 為來源，待審閱者將新增 SSE 測試納入後驗證。完整 Windows CI 待整合後執行。
+
+## 2026-12 full upstream review, batch 3
+
+依 519 筆非合併提交的原順序審查第 51–75 筆。工作樹基底為 `e66b535daa`，第 2 批決策取自相鄰工作樹，整合紀錄已見本機 `origin/main` 的 `ac6e6fee6f`。上游審查水位保留。
+
+| 序 | 上游 SHA | PR | 決定 | Fork 證據與重看條件 |
+|---:|---|---|---|---|
+| 51 | `d27aac553d` | #8797 | adapt | 三個 catalog writer 共用 routed row defaults，沿用本線原生與帳號列契約。改設定優先序或 writer 時重跑。 |
+| 52 | `4d74ace044` | #8846 | defer | 本線尚無第 26／47 筆的 5xx fault hop。導入輪轉時驗證一次替換、帳號歸屬與取消。 |
+| 53 | `1d5c5c1c2b` | #8820 | defer | GUI 的 oauth-tos-risk.ts 已標記 Antigravity 高風險。待能同時驗證 CLI、管理 API、兩個 GUI 入口的同意與取消，以及雙語提示時採。 |
+| 54 | `692657b361` | #8847 | skip | 同第 29 筆，本線交付未簽章 MSI。啟用 fork 簽章時核對 fork/v* 發布的實際 MSI 摘要。 |
+| 55 | `b49636589e` | #8845 | defer | 第 40 筆的 per-message effort history 尚未導入。採用時驗證 pending 記憶體上限及 recovery 保留 new-history receipt。 |
+| 56 | `a14e8091a5` | #8844 | defer | 本工作樹欠第 30 筆引入的 ExplicitBodyStallError。第 2 批已見於 origin/main，待以該版為基底後，以搜尋續段靜默 fixture 驗證終止碼。 |
+| 57 | `5b864ad4c8` | #8788 | defer | loopback-target.ts 的 Reserve 准入依 Desktop authless。待能涵蓋 Windows 持久設定遷移、CLI／管理 API 同步及明示退出時再拆。 |
+| 58 | `2589be540b` | #8850 | adopt | messaging 計時器跨整體 deadline 時維持 operation_timeout。改階段預算時重跑。 |
+| 59 | `ed308a3391` | #8854 | adopt | OAuth redirect fixture 依實際綁定 port 斷言。改 callback 或 port fallback 時重跑。 |
+| 60 | `643ca8f844` | #8855 | skip | remote-ports.ts 的 /proc/net 屬 Linux listener。若新增 Linux runtime 驗收，再測繁忙主機 listener 表格。 |
+| 61 | `c36793a933` | #8798 | defer | Registry 已有 kimi-responses 及 oauthId: kimi。待可驗證共用登入只 refresh 一次、並行移除、兩列登出及雙語 GUI 狀態後採。 |
+| 62 | `bfdb2bc43a` | #8868 | adapt | Anthropic 使用量查詢拒絕轉址、Claude Chat 保留 caller 限制、Remote Link 要求操作者授權。更動相關入口或權限契約時重跑。 |
+| 63 | `08b2058459` | #8808 | defer | 同第 19 筆，跨檔登入保留方案仍待 Windows 專項。採入時一起驗證換帳號、解除登入及進行中的 refresh。 |
+| 64 | `528902d131` | #8802 | adapt | Vertex catalog 與管理端 discovery 核對 Google 目的地及憑證來源。改 endpoint、憑證選擇或分頁時重跑。 |
+| 65 | `981a3ac2d9` | #8800 | adopt | indexed ledger 解碼、累計及 cache 暖機用有界工作切片。改索引格式或 cache revision 時重跑。 |
+| 66 | `0cf3df3417` | #8801 | adopt | Native Child decoder 和 pipe 限制事件暫存。改 frame 或 relay 時重跑 Windows Rust fixture。 |
+| 67 | `05f11c9ee6` | #8804 | adopt | Kiro 只有有限工具目錄才計算 admission bytes。改工具選擇或排序時重跑。 |
+| 68 | `d4ac0dba3c` | #8810 | adapt | eager tool 計數有固定的項目及字元預算，超限時略過警告。維持請求轉送及遮罩回歸。改診斷預算或遮罩時重跑。 |
+| 69 | `75d9fc152d` | #8851 | adopt | CLI MCP 以四個 logical wait 的 barrier 同步。改併發上限時重跑。 |
+| 70 | `6d60c13215` | #8834 | adopt | Link relay 逾時 fixture 等到 proof 後的資料。改 post-proof deadline 時重跑。 |
+| 71 | `9361e3b0de` | #8634 | adapt | child thread 擁有自己的 replay 記錄，parent thread 仍供路由。保留 fork 本身的 native Child 建置 fixture，改 replay 或 recovery 時重跑。 |
+| 72 | `b46bda8ec7` | #8805 | adopt | combo preflight 分類失敗時保留當次串流及 bytes。改 SSE inspector 或 failover 判定時重跑。 |
+| 73 | `dd9d4c0d90` | #8811 | adopt | citation marker 轉義保留字面片段。改 Markdown scanner 時重跑 inline 與 fenced fixture。 |
+| 74 | `d43d91d5e6` | #8813 | adopt | Search sources 統一限制去重 URL 的標題更新。改來源格式或上限時重跑。 |
+| 75 | `b233a8efee` | #8870 | adapt | 採 schtasks 解析及 Git fixture 空設定修正，韓文狀態以 Unicode escape 表示。待能驗證 Windows CI、loopback 與子行程 preload 後再導入測試 egress guard。 |
+
+本批 10 筆採用、6 筆適配、7 筆延後、2 筆跳過。
+
+Windows 驗證：`bun run typecheck`、`bun run privacy:scan`、文件建置、測試配置檢查均通過。以 Windows PowerShell 執行原 `tools/dev_check.ps1` 的內容，44 項 hygiene 及 12 份文件的相對連結均通過。Rust WebSocket 整合 5 項、frame 單元 14 項通過。Catalog writers、eager 診斷與 Link admission 使用現有測試專用 ACL prelude 後共 90 項通過。乾淨基底的 retained sync 對照案例也超過 5 秒，並重現 eager suite 的 ACL／hook 逾時、Link journal 的 Windows ACL／逾時，以及 Git 隔離案例的 reporter 斷言失敗。SSE 遮罩整檔有一項計時斷言失敗，在乾淨基底與本批單跑均通過。
+
+`structure:check` 使用 Git index，待新增檔納入後複核。整合時以第 2 批合併版本保留兩批決策、回顧紀錄、測試清冊與架構文件。

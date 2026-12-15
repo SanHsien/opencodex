@@ -28,6 +28,28 @@ description: 在產生的 Codex 目錄中選擇性省略原生模型。
 Desktop 的可見性請見 [Codex App 模型](/zh-tw/guides/codex-app-models/#停用原生模型時代表什麼)，
 `disabledModels` 請見[供應商設定](/zh-tw/reference/configuration/providers/)。
 
+## 路由模型列的預設值
+
+以頂層 `routedCatalogDefaults` 設定新產生的路由模型列。
+
+```json
+{
+  "routedCatalogDefaults": {
+    "includeSkillsUsageInstructions": false,
+    "includeAppsUsageInstructions": true,
+    "includePluginUsageInstructions": true,
+    "defaultVerbosity": "medium"
+  }
+}
+```
+
+各欄位皆可省略，省略時沿用原本的範本值。三個指令欄位接受布林值，`defaultVerbosity` 接受
+`low`、`medium` 或 `high`，且只適用於支援 verbosity 的模型。供應商與模型的明確設定優先。
+同步、收斂與即時模型清單使用相同規則。原生模型、帳號綁定模型與具原生能力的 Codex 轉送列維持原有設定。
+供應商暫時無法探索時，保留的列會沿用上次的值，直到重新產生。
+
+預先載入工具目錄的診斷有固定工作預算。若目錄或相關輸入超過預算，OpenCodex 省略警告，請求照常處理。
+
 ## 重新載入模型中繼資料
 
 Codex 啟動時載入本機目錄。OpenCodex 更新目錄後，使用 `ocx sync --restart-codex` 重新整理既有用戶端；只發布新檔案不會更新執行中的用戶端。

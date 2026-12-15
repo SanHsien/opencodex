@@ -257,6 +257,10 @@ Restart waits for running turns and may take several minutes. Success requires t
 
 On a Home-initiated Child, `ocx link status` reports role `child`, link identity and tunnel port from its saved connection even though its Home-side link store is empty. Locally unobserved tunnel state is `idle`. `ocx status` calls the peer a Remote Link Home. When Home runs in Hub mode, status reads its supported projection through the local Child relay. A standalone Home reports that it does not publish Hub state. Child-initiated tunnel identity comes from its valid sidecar; unreadable evidence does not claim a direction.
 
+透過管理 API 傳入明確 SSH 路由時，探測、主機確認、註冊與操作重試都需要操作者配對的儀表板工作階段，
+或經可信任 loopback 入口使用本機管理 token。自動從 loopback 開啟的儀表板工作階段會收到 `403 forbidden`。
+一般 SSH alias 註冊仍可使用，CLI 會使用本機管理 token。
+
 ### Ephemeral Child machines (`ocx-child`)
 
 對於不需要安裝完整 Bun OpenCodex 執行環境的拋棄式 SSH devbox、容器與輕量雲端 VM，在 `#remote` 選擇 **Plant lightweight agent & connect**，或執行 `ocx link add <alias> --plant --expect-fingerprint SHA256:…`（互動式的 `ocx link add <alias>` 會在植入前詢問一次）時，Home 可以經由 SSH `stdin` 把經 SHA-256 驗證的獨立 `ocx-child` 執行檔（Child 上不需要 Node 或 Bun）串流到 `~/.cache/opencodex/bin/ocx-child`（Windows 為 `%LOCALAPPDATA%\opencodex\bin\ocx-child.exe`）。Child 不下載任何東西，因此不需要對外網路，但 POSIX Child 必須有 `sha256sum`、`shasum` 或 `openssl`：執行檔在安裝或執行之前會對照其 SHA-256 檢查，缺少這些工具時會拒絕植入（`hash_tool_unavailable`）。你也可以事先把 `ocx-child` 放在 `~/.local/bin/ocx-child`、`~/.cache/opencodex/bin/ocx-child` 或 `PATH`。註冊之前，Home 會先探測每個完整的 `ocx` 候選，沒有可執行的完整 `ocx` 時才退回 `ocx-child`；一旦 `$OPENCODEX_HOME/child/state.json` 存在，遠端指令會持續以 `ocx-child` 為目標，直到它 detach。

@@ -890,6 +890,9 @@ Chat Completions 路由沒有 `additional_tools` 的對應物。在經翻譯的 
 Claude Code 在呼叫完成時才收到包裝呼叫的參數；這正是經翻譯的 Chat 路由上每個工具呼叫的到達方式，因此該選項
 在那裡不會改變任何事。
 
+若任何工具的 `allowed_callers` 有值且並非 `["direct"]`，工具目錄會保留原樣。Chat 路由無法傳遞該限制，
+會在送出上游請求前拒絕。未指定此欄位，或只允許 `["direct"]` 的工具，仍可使用。
+
 #### 同時提供 GPT 的閘道後方的 Claude 模型
 
 `appendOnlyToolLoadingModels` 無法修正經由 Responses 閘道路由的 Claude 模型。這類閘道可能把 `additional_tools`

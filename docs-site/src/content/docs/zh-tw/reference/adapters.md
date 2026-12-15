@@ -315,7 +315,7 @@ provider 的快取。
 
 ## `anthropic`
 
-關於選用的 OAuth 相容設定與系統指令優先順序的變化，請參閱[英文標準文件](/reference/adapters/#anthropic)。
+呼叫方的系統指令預設維持在頂層 `system`，OAuth 也不例外。操作者可對單一 provider 設定 `providers.<name>.anthropicOAuthUserInstructions: true`，僅對轉譯後的 OAuth 請求啟用相容放置：呼叫方的系統指令會移到第一個 user 回合的開頭；若歷史以 assistant 訊息開頭，adapter 會為這些指令補上一個起始 user 回合。相容身分、OpenCodex 工具契約、checkpoint 續接指引，以及由 proxy 自己發起的請求的系統提示，仍留在頂層 `system`。被搬移的指令具有 user 角色的優先權。啟用 prompt caching 時，adapter 會為這些指令加上明確的快取斷點。API key 請求與原生 Messages passthrough 維持既有的指令位置。
 
 **目標：** Anthropic **Messages**（`/v1/messages`）。
 **認證：** `key`（預設 `x-api-key`，或設定 `apiKeyTransport: "bearer"` 時使用

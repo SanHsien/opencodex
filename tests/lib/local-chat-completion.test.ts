@@ -12,7 +12,6 @@ import {
   SIDECAR_INTERNAL_CAPABILITY_HEADER,
 } from "../../src/server/advisor-admission-scope";
 import { describeImageRouted } from "../../src/vision/routed-describe";
-import { allowOwnInterfaceAddressesForTest } from "../helpers/network-egress-guard";
 
 let server: ReturnType<typeof Bun.serve> | null = null;
 
@@ -62,7 +61,6 @@ test.skipIf(!nonLoopbackIPv4)("capability-bearing self-fetches bypass outbound H
   } });
   const envKeys = [...PROXY_ENV_KEYS.flatMap(key => [key, key.toLowerCase()]), "OPENCODEX_API_AUTH_TOKEN"];
   const savedEnv = envKeys.map(key => [key, process.env[key]] as const);
-  const restoreEgressGuard = allowOwnInterfaceAddressesForTest();
   try {
     for (const key of envKeys) delete process.env[key];
     process.env.HTTP_PROXY = proxy.url.origin;
@@ -98,7 +96,6 @@ test.skipIf(!nonLoopbackIPv4)("capability-bearing self-fetches bypass outbound H
     expect(advisor).toMatchObject({ ok: true, advice: "advisor-direct" });
     expect(await provider.text()).toBe("proxied provider response");
   } finally {
-    restoreEgressGuard();
     for (const [key, value] of savedEnv) {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;

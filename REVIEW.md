@@ -7,6 +7,25 @@
 - Primary environment: Windows 11、PowerShell、Bun 1.4.4
 - Status: overlay 可用；Windows-only 檔案層級移除完成；更新路徑只認本 fork releases；本機 dev check 全綠
 
+## 2026-12-15：上游第 3 批
+
+- #8797 (`d27aac553d`) 三個 catalog writer 共用 routed row defaults，沿用本線原生與帳號列契約。修復 commit `5f6012316b`（2026-12-15）。
+- #8850 (`2589be540b`) messaging 計時器跨整體 deadline 時維持 operation_timeout。修復 commit `5f6012316b`（2026-12-15）。
+- #8854 (`ed308a3391`) OAuth redirect fixture 依實際綁定 port 斷言。修復 commit `5f6012316b`（2026-12-15）。
+- #8868 (`bfdb2bc43a`) Anthropic 使用量查詢拒絕轉址、Claude Chat 保留 caller 限制、Remote Link 要求操作者授權。修復 commit `5f6012316b`（2026-12-15）。
+- #8802 (`528902d131`) Vertex catalog 與管理端 discovery 核對 Google 目的地及憑證來源。修復 commit `5f6012316b`（2026-12-15）。
+- #8800 (`981a3ac2d9`) indexed ledger 解碼、累計及 cache 暖機用有界工作切片。修復 commit `5f6012316b`（2026-12-15）。
+- #8801 (`0cf3df3417`) Native Child decoder 和 pipe 限制事件暫存。修復 commit `5f6012316b`（2026-12-15）。
+- #8804 (`05f11c9ee6`) Kiro 只有有限工具目錄才計算 admission bytes。修復 commit `5f6012316b`（2026-12-15）。
+- #8810 (`d4ac0dba3c`) eager tool 計數有固定工作預算，超限時略過警告。修復 commit `5f6012316b`（2026-12-15）。
+- #8851 (`75d9fc152d`) CLI MCP 以四個 logical wait 的 barrier 同步。修復 commit `5f6012316b`（2026-12-15）。
+- #8834 (`6d60c13215`) Link relay 逾時 fixture 等到 proof 後的資料。修復 commit `5f6012316b`（2026-12-15）。
+- #8634 (`9361e3b0de`) child thread 擁有自己的 replay 記錄，parent thread 仍供路由。修復 commit `5f6012316b`（2026-12-15）。
+- #8805 (`b46bda8ec7`) combo preflight 分類失敗時保留當次串流及 bytes。修復 commit `5f6012316b`（2026-12-15）。
+- #8811 (`dd9d4c0d90`) citation marker 轉義保留字面片段。修復 commit `5f6012316b`（2026-12-15）。
+- #8813 (`d43d91d5e6`) Search sources 統一限制去重 URL 的標題更新。修復 commit `5f6012316b`（2026-12-15）。
+- #8870 (`b233a8efee`) 採 schtasks 解析及 Git fixture 空設定修正，韓文狀態以 Unicode escape 表示。修復 commit `5f6012316b`（2026-12-15）。
+
 ## 2026-12-12：Dependabot #13
 
 - 桌面 Cargo 鎖檔以 `cargo update -p cookie --precise 0.18.3` 更新 `cookie`（`0.18.2 → 0.18.3`），修補 [GHSA-8wcq-xq25-7fhm](https://github.com/advisories/GHSA-8wcq-xq25-7fhm)。修復 commit `beb8f08c28`（2026-12-12）。

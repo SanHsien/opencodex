@@ -1156,3 +1156,26 @@ Codex（gpt-6.1-sol，唯讀）覆核 ensure 並行修正與「只有 ctime 變�
 | 測試執行鎖在 Windows 暫時拒絕更名時保留世代所有權 | `858ea8d88d` #8823 | `edda4a4c9f` |
 | live-cancel fixture 阻斷 quota prime 的外部 credential 讀取 | `a43627883f` #8828 | `edda4a4c9f` |
 | Combo target 繼承 Remote Link 的讀取節奏，父 turn 保有終態通知 | `25a9b99165` #8837 | `edda4a4c9f` |
+
+## 2026-12-15：上游逐筆審查第 4 批
+
+| 修正 | 上游 | 修復 commit |
+|---|---|---|
+| Windows Task Scheduler 本地化拒絕 | `053f2436b0` #8872 | `792c564942` |
+| Gemini 工具目錄提示相容 | `ec1bdf1cb4` #8792 | `792c564942` |
+| Kiro Opus 5.5 schema | `74814bd690` #8756 | `792c564942` |
+| Hosted Chat 搜尋空完成重試 | `7a1d3384a7` #8869 | `792c564942` |
+| Aside／Prime 的 system role 與 DashScope 診斷 | `c8e411e73d` #8867 | `792c564942` |
+| 設定 ownership 中的 concurrent uninstall | `c7dc85a270` #8876 | `792c564942` |
+| OpenCode Go、Command Code、JEV 延續相容性 | `2590e2e8d5` #8873 | `792c564942` |
+| MCP capture 忽略未完成的尾列 | `311105ef0e` #8879 | `792c564942` |
+| Codex 還原保留使用者的後續設定 | `04304da28a` #8878 | `792c564942` |
+| GPT-6.2 Sol／Astra model metadata 與 subagent defaults | `c320932c19` #8893 | `792c564942` |
+| GUI target-switch 測試等待新 read | `ab220fd463` #8592 | `792c564942` |
+| Anthropic pool 辨識 Claude cloud project child | `8ff612dabd` #8886 | `792c564942` |
+| Alias 衝突表與模型清單建構 | `b7519e85e1` #8812 | `792c564942` |
+| 合成 replay refusal 的 combo quota 歸屬 | `068ccba913` #8862 | `792c564942` |
+| Cursor／Qoder／Grok echo filter 暫存上限 | `6bae884cbc` #8809 | `792c564942` |
+| Image／search relay fixture 預算 | `7b1f47653b` #8903 | `792c564942` |
+| LLMTR 參考列 | `6112c07a2f` #7955 | `792c564942` |
+| Unified pool settings 回傳 inert | `55dd7b1812` #8825 | `792c564942` |

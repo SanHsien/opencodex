@@ -1,4 +1,8 @@
 {
+  "command-code-tool-schema.test.ts": "providers",
+  "free-directory-llmtr.test.ts": "providers",
+  "gpt62-provider-rows.test.ts": "providers",
+  "alibaba-token-plan-developer-role.test.ts": "providers",
   "cursor-auto-tool-result-replay.test.ts": "providers/cursor",
   "provider-alias-template.test.ts": "providers",
   "provider-passive-wire-model.test.ts": "providers",

@@ -1,0 +1,6 @@
+{
+  "gpt62-output-limits.test.ts": "codex-integration",
+  "gpt62-rows.test.ts": "codex-integration",
+  "codex-app-rewrite-routing.test.ts": "codex-integration",
+  "codex-restore-later-edits.test.ts": "codex-integration"
+}

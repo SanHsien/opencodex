@@ -1955,3 +1955,41 @@ Windows 驗證：`bun run typecheck` 通過。以 Windows PowerShell 執行 `too
 Windows 驗證：`bun run typecheck`、`bun run privacy:scan`、文件建置、測試配置檢查均通過。以 Windows PowerShell 執行原 `tools/dev_check.ps1` 的內容，44 項 hygiene 及 12 份文件的相對連結均通過。Rust WebSocket 整合 5 項、frame 單元 14 項通過。Catalog writers、eager 診斷與 Link admission 使用現有測試專用 ACL prelude 後共 90 項通過。乾淨基底的 retained sync 對照案例也超過 5 秒，並重現 eager suite 的 ACL／hook 逾時、Link journal 的 Windows ACL／逾時，以及 Git 隔離案例的 reporter 斷言失敗。SSE 遮罩整檔有一項計時斷言失敗，在乾淨基底與本批單跑均通過。
 
 `structure:check` 使用 Git index，待新增檔納入後複核。整合時以第 2 批合併版本保留兩批決策、回顧紀錄、測試清冊與架構文件。
+
+## 2026-12 full upstream review, batch 4
+
+2026-12-15 審查 `873ec9b3b8..da2c2d5bcd` 的非 merge 提交第 76–100 筆，工作樹基底 `ac6e6fee6f`。第 3 批的決策取自 `up-b03`，已在本機 `origin/main` 的 `89da1f84e2`，本工作樹仍基於第 2 批。下表依提交順序記錄取捨，採用的上游測試使用本 fork 的 Windows 與雙語約束。
+
+| 序 | 上游 SHA | PR | 決定 | Fork 證據與重看條件 |
+|---:|---|---|---|---|
+| 76 | `053f2436b0` | #8872 | adapt | `windows-checked-stop-live.ts` 先辨識繁中、簡中與韓文拒絕，韓文以 Unicode escape 表示。沿用第 75 筆的 egress guard 延後條件，加入 Windows 子行程 preload、redirect 和代理邊界驗收後一起補入。 |
+| 77 | `ec1bdf1cb4` | #8792 | adopt | fork 共用工具提示含 Gemini 會拒絕的舊句，改成簡短提示並跑 Google adapter 測試。提示或 Gemini 工具分類變更時重跑。 |
+| 78 | `74814bd690` | #8756 | adapt | fork 的 Kiro Opus 5.5 只保留 pattern 與 maximum。採上游量測涵蓋的關鍵字，文件收在 en／zh-TW。擴及其他模型前要有各模型的 wire 證據。 |
+| 79 | `7a1d3384a7` | #8869 | adapt | `web-search/loop.ts` 已有搜尋後強制回答恢復。補 opt-in 的 Chat 完成重試，保留搜尋結果及 combo／compaction 排除。改搜尋預算或重試閘門時重跑。 |
+| 80 | `37c98b8add` | #8874 | skip | fork 缺第 75 筆的 egress guard，且已移除西文頁。導入守衛時重查 `ws+unix` 是本機傳輸的契約。 |
+| 81 | `61bc4428b7` | #8871 | defer | fork 的 `adapter-dispatch.ts` 與 `sidecar-execution.ts` 已有第 2 批的 stall／讀取節奏，且第 72 筆尚未落地。第 3 批整合後，拆開 hop／計時與 Anthropic 帳號輪替，驗證取消、send budget、quota 歸屬及 replay。 |
+| 82 | `c8e411e73d` | #8864、#8867 | adapt | `config-export.ts` 的 Aside／Prime 共用 Pi 設定，兩者改送 system。DashScope 分類只在既有錯誤安全邊界顯示。改 Pi export 或傳送診斷時重跑。 |
+| 83 | `0eafdf8aba` | #8871、#8875 | defer | dotted key 查找接在第 81 筆的 Devin admission 上。隨該項採用，測帶連字號請求、兩種 override 優先序與其他 provider 的精確匹配。 |
+| 84 | `c7dc85a270` | #8379、#8876 | adapt | 第 2 批已允許 ownership uninstall 競爭時回忙碌。產品沿用原流程，測試依結果追 tombstone／未完成清理／成功移除三種契約。改鎖或 tombstone 時重跑。 |
+| 85 | `2590e2e8d5` | #8873（#8703、#8827、#8591、#8861） | adapt | 採 OpenCode Go include、Command Code root schema、JEV 延續 effort。保留 Devin 現有指令邊界。若 Cognition 提供正式相容介面，再檢查 Claude Code 相容性。 |
+| 86 | `311105ef0e` | #8879 | adopt | `messaging-mcp-queue.ts` 讀取仍由 child append 的 JSONL，只解析已完成的一行。改 fixture 寫入協議時重跑。 |
+| 87 | `04304da28a` | #8878 | adapt | fork 的 restore／inject 已使用 lock、journal 與補償路徑。移植內容比對、擁有欄位回復和歷史 URL，保留舊 journal 相容與 fork 測試清冊。改寫入鎖或 native Child digest 時重查比較到更名之間的窗口。 |
+| 88 | `c320932c19` | #8893 | adapt | fork native roster、usage pricing 與 subagent defaults 原無 GPT-6.2。移植 Sol／Astra、128K output metadata、供應商 seed 和 roster 升級，保留 fork 發布政策。供應商實際可用性及限制變更時重核 seed。 |
+| 89 | `eec4fb74ad` | #8895 | defer | fork `audit:high` 仍檢查 GUI 完整 high advisories。待確認 GUI lockfile 命中、CI 資料流可排除受影響用法，且無可升級版本時再進行例外審查。 |
+| 90 | `ab220fd463` | #8592 | adapt | GUI fixture 已等 layout commit，改為再等新 read 的 refreshing commit，舊 read 仍在 layout 階段釋放。改 hook target 切換時重跑。 |
+| 91 | `8ff612dabd` | #8886 | adapt | Anthropic client identity 的 native allowlist 原未含 Claude cloud project child。只保留已辨識的原生身分，雙語說明沿用 pool 路線。改 pool avatar／identity 判定時重跑。 |
+| 92 | `b7519e85e1` | #8812 | adopt | fork 動態 aliases 從 provider models 生成，模型端點也會重建衝突視圖。改用有界的 collision construction 與請求內共用 registry 視圖。改 aliases 覆蓋優先序時重跑。 |
+| 93 | `068ccba913` | #8862 | adapt | fork combo 已有 replay refusal 分支，將合成拒絕排除於 quota 歸屬，保留 transport 分類及無狀態 compaction 契約。改回放與冷卻規則時重跑。 |
+| 94 | `6bae884cbc` | #8809 | adapt | 共用 echo filter 為 Cursor、Qoder、Grok 服務。限制等待中的 marker 行，保留 CRLF、非 marker 流與各 adapter 的既有 terminal 契約。改過濾或 SSE 延續時重跑。 |
+| 95 | `02053f17bf` | #8817 | defer | fork 的 `windows-guarded-manager.ts`／`windows-checked-stop-live.ts` 有自己的 wrapper 綁定、OEM 解碼及保守殘留清理。採入前要在隔離 Windows 驗證多使用者 SID、未知擁有者、SYSTEM lineage、PID 重用與 Task Scheduler instance 綁定，並保留第 76 筆拒絕辨識。 |
+| 96 | `7b1f47653b` | #8903 | adopt | image／search relay fixture 以既有 test budget 給本機中繼保留啟動時間。調整 fixture 或 test budget 時重跑。 |
+| 97 | `825bd147e0` | #8549 | defer | fork 採第 85 筆後，既有 session pin 已傳遞原 effort。新增 per-turn 涉及 config parser、CLI、GUI、usage 與決策再入。待可驗證舊設定、選擇失敗、延續及雙語 GUI 整體契約時採。 |
+| 98 | `cad1df3bc7` | #8906 | skip | `src/update/fork-source.mjs` 預設關閉 fork 自動更新，實際以 Windows MSI 交付。若恢復 pnpm 自更新，再驗證 store 對齊與 fork 來源約束。 |
+| 99 | `6112c07a2f` | #7955 | adapt | 取代先前 closed PR #8086 的舊決策。新增 LLMTR 未驗證參考列，維持空 base URL 與不支援 discovery。若要認證成 runtime provider，先驗證官方入口、配額與 API。 |
+| 100 | `55dd7b1812` | #8825 | adapt | fork 有 unified 及 generic pool API。統一 generic 的 inert 讀回，Codex／Anthropic 回 false。改 pool.kernel、selector 或 API DTO 時重跑。 |
+
+本批 4 筆採用、14 筆適配、5 筆延後、2 筆跳過。
+
+Windows 驗證：`bun run typecheck`、`pwsh -NoProfile -File tools/dev_check.ps1`（44 項 hygiene 和 12 份文件連結）、`bun run privacy:scan`、測試配置檢查（29 項）、GUI target switch（13 項）與雙語文件建置（169 頁）通過。聚焦執行包含 provider／adapter、catalog、JEV／Combo、Windows stop、relay、ownership、MCP 與 pool。Codex journal／app rewrite 兩檔共 26 項通過，Windows child fixture 以測試 seam 隔離 ACL，仍執行真實檔案寫入與更名。JEV／Combo 84 項及 server relay／Responses 135 項通過，使用同一測試 ACL seam。JEV 新案例套到基底時，native 和 Responses 的 decide 延續都由預期的 low 退回 high，本批保留 low。
+
+隔離基底重現兩個 Claude CA 路徑失敗、Windows symlink 權限不足及兩個 ownership 計時失敗。較廣的整合批次另遇 ACL 清理、鎖和逾時，統一 pool 的新增 inert 案例單獨執行通過。未完成整套 Windows 測試。`structure:check` 依 Git index 解析路徑，本次指出七個尚未登錄的引用，引用的五個新檔均在工作樹；由審閱者納入 Git index 後重跑。

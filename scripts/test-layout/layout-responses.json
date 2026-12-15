@@ -1,4 +1,7 @@
 {
+  "developer-role-rejection-boundary.test.ts": "server",
+  "developer-role-rejection.test.ts": "lib",
+  "search-empty-completion.test.ts": "responses",
   "responses-native-sse-stall.test.ts": "responses",
   "responses-forward-client-headers-live.test.ts": "responses",
   "pool-retry-client-metadata.test.ts": "responses",

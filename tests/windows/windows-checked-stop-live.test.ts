@@ -76,6 +76,16 @@ describe("capped command answers", () => {
     expect(classifyTaskEnd(result(null, "", "", true))).toBe("failed");
   });
 
+  test.each(["拒绝访问", "拒絕存取", "\uc561\uc138\uc2a4\uac00 \uac70\ubd80"])("localized task denial %s stays denied", async denial => {
+    const calls: string[] = [];
+    const deps = windowsCheckedStopLiveDeps({ run: async (_program, args) => {
+      calls.push(args[0]!);
+      return result(1, "", denial);
+    } });
+    expect(await deps.endTask(1_000)).toBe("denied");
+    expect(calls).toEqual(["/end"]);
+  });
+
   test("schtasks CSV state reads English values and leaves unsupported locales unknown", () => {
     expect(parseTaskCsvState('"\\opencodex-proxy","N/A","Running"')).toBe("running");
     expect(parseTaskCsvState('"\\opencodex-proxy","N/A","Ready"')).toBe("not-running");

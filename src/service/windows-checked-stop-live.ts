@@ -117,6 +117,7 @@ export function classifyTaskEnd(result: WindowsStopCommandResult): WindowsTaskEn
   if (result.status === 0) return "ended";
   const error = Object.assign(new Error(result.stderr || result.stdout), { status: result.status, stderr: result.stderr, stdout: result.stdout });
   const detail = (result.stderr + "\n" + result.stdout).toLowerCase();
+  if (/拒绝访问|拒絕存取|\uc561\uc138\uc2a4\uac00 \uac70\ubd80/.test(detail)) return "denied";
   if (detail.includes("no running instance") || detail.includes("not currently running") || detail.includes("0x41330")) return "not-running";
   return toWindowsSchtasksError(error, ["/end", "/tn", TASK]).reason === "access-denied" ? "denied" : "failed";
 }

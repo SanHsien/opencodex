@@ -297,3 +297,5 @@ evidence snapshot), `tests/windows/windows-guarded-manager.test.ts` (the not-run
 behind its registration proof) and `tests/windows/windows-stop-ocx-stop.test.ts` (plain `ocx stop`
 through the real CLI with the platform simulated). None of them reaches `schtasks`, PowerShell or
 FFI.
+
+Localized Task Scheduler access denial is classified before any stopped-state fallback.

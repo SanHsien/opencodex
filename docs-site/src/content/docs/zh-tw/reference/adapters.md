@@ -363,6 +363,7 @@ provider 的快取。
   類別）。這項限制來自 Google 本身——proxy 不會繞過它。
 - 系統提示詞 → `systemInstruction`；訊息 → `contents[]`（assistant → `model`）；工具 →
   `functionDeclarations`；data URL 圖像 → `inline_data`。
+- Vertex AI 與 Antigravity 只在回應帶有重試證據（例如有效的 `Retry-After` 標頭）時才重試 `429`，硬性額度耗盡則立即回報。
 - Gemini 省略 tool-call id 時會合成 id。Vertex 與 Antigravity 會保留並重放不透明的
   `thoughtSignature` 值，讓工具結果的延續回合維持 Gemini reasoning 的連續性。簽章快取會
   快照到設定目錄，因此延續也能撐過 proxy 重新啟動。

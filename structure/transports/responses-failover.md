@@ -133,7 +133,7 @@ failed physical combo target still enters its normal target cooldown. An explici
 remains an account-wide instruction and blocks the later target; a quota response with neither an
 explicit retry delay nor a usable reset timestamp keeps the conservative default account cooldown.
 This exception is request-scoped and is not applied to direct requests, round-robin combos, or a
-combo whose remaining eligible targets use other providers.
+combo whose remaining eligible targets use other providers. The [xAI Legacy privacy refusal](../providers/xai-grok.md#legacy-privacy-mode-403) takes normal 403 failover with no cooldown; on exhaustion context-window and quota verdicts win, otherwise the ladder returns the fixed privacy 403 and adopts that child's failure attribution.
 
 > Decision record: [ADR-0070](../decisions/ADR-0070-same-provider-combo-quota-fallback.md)
 

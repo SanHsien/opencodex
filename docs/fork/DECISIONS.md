@@ -1993,3 +1993,39 @@ Windows 驗證：`bun run typecheck`、`bun run privacy:scan`、文件建置、�
 Windows 驗證：`bun run typecheck`、`pwsh -NoProfile -File tools/dev_check.ps1`（44 項 hygiene 和 12 份文件連結）、`bun run privacy:scan`、測試配置檢查（29 項）、GUI target switch（13 項）與雙語文件建置（169 頁）通過。聚焦執行包含 provider／adapter、catalog、JEV／Combo、Windows stop、relay、ownership、MCP 與 pool。Codex journal／app rewrite 兩檔共 26 項通過，Windows child fixture 以測試 seam 隔離 ACL，仍執行真實檔案寫入與更名。JEV／Combo 84 項及 server relay／Responses 135 項通過，使用同一測試 ACL seam。JEV 新案例套到基底時，native 和 Responses 的 decide 延續都由預期的 low 退回 high，本批保留 low。
 
 隔離基底重現兩個 Claude CA 路徑失敗、Windows symlink 權限不足及兩個 ownership 計時失敗。較廣的整合批次另遇 ACL 清理、鎖和逾時，統一 pool 的新增 inert 案例單獨執行通過。未完成整套 Windows 測試。`structure:check` 依 Git index 解析路徑，本次指出七個尚未登錄的引用，引用的五個新檔均在工作樹；由審閱者納入 Git index 後重跑。
+
+## 2026-12 full upstream review, batch 5
+
+2026-12-15 審查 `873ec9b3b8..da2c2d5bcd` 的非 merge 提交第 101–125 筆（首筆 `5069c7833e`，末筆 `f59a757dd2`）。工作樹基底是含第 4 批的 `8f4ff32d78`。前一輪 Codex 在額度用完時留下第 101–103 筆的半成品（32 個檔案），已先存成補丁、快轉到 `main` 後以 3-way 套回，逐行比對上游新增行後確認完整，再補齊 zh-TW 文件。下表依提交順序記錄取捨；採用的上游測試保留，其他語系頁面（es、fr、ja、ko、ru、tr、zh-cn、de）與 pt／vi GUI 字串不納入。
+
+| 序 | 上游 SHA | PR | 決定 | Fork 證據與重看條件 |
+|---:|---|---|---|---|
+| 101 | `5069c7833e` | #8826 | adapt | Cloud Code Assist OAuth 供應商在沒有 `accountAutoPause` 設定時，只在第一次服務條款停用拒絕時暫停帳戶；`effectiveAccountAutoPause` 同時檢查送出供應商與最終目的地都是 Google 官方主機，自訂 `baseUrl` 不取得預設權限。補 zh-TW 的設定頁說明（上游只改 en／es）。改 pause 政策指紋或 `isCanonicalAntigravityUrl` 主機清單時重跑 `oauth-account-auto-pause`。 |
+| 102 | `9f1537df90` | #8905 | adapt | 移植 `codex-cli-apply-fixture`、`desktop-compatibility-routing`、`link-full-install-census` 與兩個 updater 測試的主機隔離。`ci-bun-install-frozen.test.ts` 的改動只為 POSIX 的 `timeout`／`gtimeout` 符號連結 shim，fork 是 Windows-only 且不跑該 shim，不採。若恢復非 Windows runner，再補。 |
+| 103 | `d56f721d1b` | #8856 | adapt | OpenCode 匯出依模型選協定：直接路由到 key／本機驗證的 Chat 供應商得到逐模型覆寫，其餘走 Responses；新增 `src/clients/config-export/opencode-wire.ts`，客戶端支援矩陣中只更新 en 與 zh-TW，並補 zh-TW 的「各模型的協定」段。改 OpenCode 匯出或支援矩陣時重跑 `client-config-export`、`opencode-kilo-refresh`。 |
+| 104 | `23550ff4aa` | #8897 | adopt | `src/adapters/google-errors.ts` 與 `google-http.ts` 只在 429 帶有效重試證據時重放，硬性額度耗盡立即回報；上游 10 項新測試及 `google-vertex-http`（75 項）通過，zh-TW adapters 頁補一行。改 Google 錯誤分類或 `Retry-After` 解析時重跑。 |
+| 105 | `79a85fc97a` | #8901 | adapt | 新增 `src/providers/xai-privacy-mode.ts`：xAI OAuth 的 403 帶 `privacy-mode:legacy` 標記時，Chat／Responses／探索／額度探測都給出 Privacy Mode 指引。fork 的 `core-combo.ts` `exhaustedFailure` 沒有上游同批的 429／402 與 `finalize`／diagnostics 結構，所以只加 `xaiPrivacyFailure` 保留與 `privacyOrLastFailure`，並讓該拒絕不進入冷卻範圍，其餘維持 fork 原行為。zh-TW 的 grok-build 頁補一節。改 combo 耗盡順序或 xAI 探測時重跑 `server-xai-oauth-401-replay`。 |
+| 106 | `fbdccd82a7` | #8888 | adopt | `business` 工作區的群組制個人 spend_control 當作主要月配額，已達上限且百分比缺漏時顯示 100%；上游 81＋19 項測試通過，zh-TW 的 codex-integration 頁同步。改 `src/codex/quota.ts` 解析時重跑 `codex-quota-parser-parity`。 |
+| 107 | `ca381c4522` | #8807 | defer | 33 個檔案橫跨 adapter、Responses parser、advisor slot、web-search loop，且新測試與第 114 筆共用 hosted-advisor fixture。與第 114、113 筆一起做：先確認 fork 的 advisor 路徑（`advisor-slot.ts`、`request-prepare.ts`）與 `tool_choice` 強制在各 adapter 的行為，再整組移植並跑 advisor 與 Claude 翻譯測試。 |
+| 108 | `1f632d2e14` | #8860 | defer | 原生 Claude passthrough 的儀表板、CLI 與 API 設定，牽動 GUI 元件與 en／zh-TW 字串、`agent-settings-routes`、`claude-code-settings-patch`。需要先在 fork 的 GUI（只有 en 與 zh-TW）驗證元件並補雙語字串與 GUI 測試。排入下一批的 GUI 專案時處理。 |
+| 109 | `6ee397c902` | #8598 | defer | `codexAuthMethod` 僅裝置碼登入政策，35 個檔案跨 CLI、config schema、OAuth login flow 與 GUI 新增帳號精靈，並更動 `hub-disable-live-save`。要在 Windows 驗證 `ocx account add` 與 GUI 流程、舊 config 讀取和雙語字串後採，與第 108 筆同屬 GUI 專案。 |
+| 110 | `819468cf9d` | #8913 | skip | 只改西文頁，fork 已移除西文頁。 |
+| 111 | `e7317b6ed8` | #8917 | defer | `src/service/windows-task-instance-stop.ts` 在 fork 不存在，它屬於第 95 筆（#8817）延後的 Windows guarded stop。隨第 95 筆採入。 |
+| 112 | `f5a0004d34` | #8921 | defer | 修的是第 95 筆才有的「PowerShell helper 只在每個證明成功後才停止」測試；fork 的 `windows-checked-stop-live.test.ts` 沒有該測試，套用時衝突。隨第 95 筆採入，並於 Windows 冷啟動 PowerShell 驗證進度輸出。 |
+| 113 | `c38d6eef79` | #8923 | defer | 該測試檔 `claude-translated-hosted-advisor-choice.test.ts` 在第 107 筆才建立，fork 沒有。隨第 107 筆採入。 |
+| 114 | `53257cad99` | #8815 | defer | 新增 `hosted-advisor-spend.ts`，並改 spend／send budget、policy fallback、web-search loop、images loop 等 30 多個檔案。與第 107 筆合併處理；先量測 fork 的 `request-spend*.ts` 與 `responses-spend` 契約，再決定如何套用到 Windows 的 spend 路徑。 |
+| 115 | `aa0bb805f7` | #8803 | skip | 上游在第 121 筆（`dcf15fc060`）整筆還原；兩筆淨效果為零，不移植。 |
+| 116 | `64bfd29355` | #8889 | adopt | 沒有方案視窗且 `extra_usage.is_enabled` 時，顯示與 advisory 投影都回報月用量，不虛構重設時間；有任何方案視窗（含 inactive scoped row）時不加月度長條。`provider-anthropic-usage-windows`（64 項）、`jev-quota-activation`（46 項）通過；zh-TW providers 頁補一段。改 Anthropic usage 解析時重跑。 |
+| 117 | `191572b76c` | #8688 | adopt | `src/cli/claude-context-settings.ts` 以 session 專屬 `--settings` 為較小視窗的 selector 設定 95% compact 視窗；Windows 上 JSON 超過 4,000 字元或雙重跳脫後超過 7,000 字元（`cmd.exe` 限制 8,191）時退回原本 argv 與環境變數。`claude-cli`（116 項）通過，zh-TW claude-code 頁已隨補丁更新。改 `escapeCmdArg` 或 launcher 參數時重跑。 |
+| 118 | `4f757e94b6` | #8773 | adapt | `rawReasoningAsSummary` 預設關閉，只在最終為 `openai-chat` 的路由讓 Responses 用戶端看到原始推理；`hideRawReasoning` 與明確 `summary: "none"` 優先。fork 的測試版面清冊格式與上游不同，手動把新測試登記到 `tests/fixtures/test-layout-expected.json`；zh-TW providers 設定頁補列。改 `reasoning-envelope` 或 `provider-overwrite-carry` 時重跑 `responses-chat-raw-summary`。 |
+| 119 | `d4f2567932` | #8926 | defer | 兩個目標測試依賴第 95 筆才有的 helper 與 owner enrichment 測試，套用時衝突。隨第 95 筆採入，spawn 預算沿用 `SPAWN_BUDGET_MS`。 |
+| 120 | `9646ad3e4b` | #8924 | adapt | Remote Link 對自有反向轉送衝突（`remote_forward_conflict`）做短暫重試，並新增 `relayHealth`；`structure/remote-link.md` 衝突時保留 fork 的路由編輯與 retirement receipt 兩段並加入新段落，zh-TW 的 remote-link 頁補三段。改 `supervisor.ts` 重試時序或 relay 判定時重跑 link 測試組。 |
+| 121 | `dcf15fc060` | #8930 | skip | 還原第 115 筆；兩筆都不移植。 |
+| 122 | `659d59a7be` | #8883 | adopt | 原生 Messages 的模型回填改為線性、依 SSE 規則處理 CRLF 與單獨 CR，原始 body 位元組也會重設停滯期限；`messages-native`（124 項，首輪曾有 1 項在負載下逾時，單獨重跑 124 項全過）與 `server-anthropic-billing`（69 項）通過，zh-TW 兩頁已更新。改 `messages-native.ts` 掃描或 `bodyStallSec` 時重跑。 |
+| 123 | `e4ea3c6433` | #8927 | defer | opt-in 的單次 image-413 復原：新增 `image-context-recovery.ts`、`anthropic-image-context.ts` 與 3 個測試、1 個 fixture，並改 spend／send budget，與第 114 筆的 spend 改動耦合。第 114 筆決定後再套；需證明復原重送不重複計入 spend 並維持預設關閉。 |
+| 124 | `688326f17d` | #8794 | skip | 以官方 Antigravity CLI 經 ACP 當獨立供應商（78 個檔案、約 5,300 行）。fork 政策：agent 不得經 API／OAuth／ACP 管道消耗 Antigravity 訂閱額度，只有桌面 App 可透過 relay 信件使用（見 UPSTREAM.md 對 #7717 的同類決定）。維護者改變該政策時才重看。 |
+| 125 | `f59a757dd2` | #8744 | defer | 本地 web-search 期限不計入上游失敗證據；`web-search/loop.ts` 與 `core-combo.ts` 皆與第 79 筆（第 4 批）改動衝突，且附 609 行測試。待第 107／114 筆的 web-search loop 變動落地後，以同一次整合處理，並保留第 79 筆的搜尋後強制回答。 |
+
+本批 5 筆採用、6 筆適配、10 筆延後、4 筆跳過。
+
+Windows 驗證：見 REVIEW.md 第 5 批與提交說明；與基底相同的本機失敗另列於下。`server-xai-oauth-401-replay` 的前兩項在 `afterEach` 因 `config-dir-acl-harden` 與 `ocx-child-cache-fill` 仍在背景而 `EBUSY`，以基底版測試檔也重現，屬 ACL 清理環境問題；新增的 privacy 案例全數通過。

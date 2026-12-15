@@ -108,6 +108,7 @@ ocx api policy --unrepresentable reject
 - Web search、視覺與圖像產生邊車只在 Responses 管線上執行。
 - `previous_response_id`、`store`、`background` 與壓縮仍是 Responses 專屬功能。
 - 線路格式不是這三種 API 之一的適配器（Gemini、Kiro、Cursor 及其他）會經由 IR 轉換,不宣告任何功能。
+- 受管理的原生 Messages 串流會在掃描視窗內找到 `message_start` 時，把請求的 selector 回填到 `message_start.message.model`。完整事件在其空白行結束時（包含上游使用單獨的 carriage return 時）就會立即送出。
 - 未規劃透過 OAuth 使用 native Chat。透過 Anthropic OAuth 使用 native Messages 只涵蓋未納入帳號池的帳號;納入帳號池的帳號集仍維持橋接。
 - 受管理的 native Messages 路徑只會從一份簡短的允許清單轉發呼叫者的
   `anthropic-beta` 值,且僅轉發給 `api.anthropic.com`,允許清單以外的頂層欄位會在沒有功能影響記錄的情況下被捨棄,也不會套用

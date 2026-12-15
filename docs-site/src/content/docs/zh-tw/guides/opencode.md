@@ -25,6 +25,14 @@ opencodex/kiro/glm-5
 opencodex/gpt-5.6-sol      # native slugs stay unprefixed
 ```
 
+## 各模型的協定
+
+兩個區塊預設都把請求送往 `/v1/responses`：V1 經由 `@ai-sdk/openai`，V2 經由
+`@opencode/ai/providers/openai-compatible-responses`。直接路由到使用金鑰或本機驗證的
+Chat Completions 供應商的模型，會有逐模型覆寫回 `/v1/chat/completions`（V1 為 `provider.npm`，
+V2 為 `package`），讓它的回合維持該供應商自己的線路格式。原生 OpenAI 模型、combo、路由政策，
+以及無法解析路由的模型則使用 Responses。要套用協定變更，請重新整理受管理的整合，或重新匯出手動快照。
+
 ## Reasoning effort
 
 opencode 把 reasoning effort 呈現為模型的*變體（variants）*。對每個宣告了階梯的模型，

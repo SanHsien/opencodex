@@ -53,7 +53,7 @@ Host devbox
 
 ## 連結狀態
 
-- **Connected** 表示 SSH 通道已準備好，Child 可以使用 Home 連結。
+- **Connected** 是通道監督程序的傳輸狀態。對 Home 發起的連結，它可能反映 SSH 存活，或一次成功的 relay 檢查。推論就緒狀態另外回報。
 - **Reconnecting** 表示正在重試通道。重試期間請求可能暫時回傳帶有 `Retry-After` 的 `503`。在從自己的儀表板連線的 Child 上，請求會先最多等待 15 秒讓通道恢復。
 - **Failed** 表示連結需要處理。請檢查 SSH 驗證、已確認的主機金鑰、轉送或逾時原因。建立 SSH 通道的一方會在睡眠、故障或重新啟動後自動重試（Home 新增的 Child 由 Home 重試，從自己的儀表板連線的 Child 由 Child 重試）：逾時或轉送錯誤後先在一分鐘後重試，之後每次重試失敗等待時間加倍，最長五分鐘一次；驗證錯誤後每五分鐘一次。主機金鑰變更時不會重試。要立即重新連線，請在 Home 的儀表板中選擇 **Retry**，或在 Home 上執行 `ocx link reconnect --link-id <id>`。這只會重新啟動該連結的通道，不會重新啟動 OpenCodex。
 
@@ -131,6 +131,12 @@ ocx link sync (--link-id <id> | --all) [--no-wait] [--json]
 ocx link sync --link-id <id> (--restart-app-server-only | --restart-codex --yes) [--no-wait] [--json]
 ocx link restart-codex --link-id <id> [--scope app-server|codex] --yes [--no-wait] [--json]
 ```
+
+手動重新連線停止自己的 SSH 程序後，若 Child 的 sshd 仍拒絕同一個遠端轉送（`remote_forward_conflict`），Home 最多允許兩次短暫重試，等待約一秒與兩秒，並在舊 SSH 程序結束後有八秒的視窗。等待期間，`tunnel` 診斷會顯示衝突與 `nextRetryAt`，多路由連結連線中也一樣。衝突持續時，改用一般的重試時序。
+
+在 Home 上，`ocx link status --json` 會為 Home 發起的連結顯示 `relayHealth`，同一個區塊也可由 `GET /api/link/status?relayHealth=1` 取得。`relayAuthentication: "observed"` 表示 Home 在兩分鐘內，於目前通道世代上看到已驗證的 HTTP 模型請求開始或結束。`delivery: "degraded"` 表示 Home 在兩分鐘內，最近五個已結束的 HTTP 模型請求中至少有三個出現上游失敗，包括回應資料前的傳輸錯誤、串流開始後的上游 body 讀取錯誤，以及帶有 `home_unreachable` 或 `link_relay_auth_failed` 代碼的轉送 JSON `503`。
+
+若請求持續中斷，請在 Home 上執行 `ocx link check --link-id <id>` 檢查 Child，並用 Child 的 `ocx ready` 取得其 relay 就緒結論。連結閒置時，`ocx link reconnect --link-id <id>` 會啟動新的通道。
 
 非互動式終端（非 TTY）必須提供 `--expect-fingerprint`。互動式終端中可省略此參數，但必須明確確認提供的指紋。
 

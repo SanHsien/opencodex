@@ -5,13 +5,23 @@ description: 選用功能：帳戶收到明確的永久拒絕後，自動暫停�
 
 ## 自動暫停遭永久拒絕的帳戶
 
-`providers.<provider>.accountAutoPause` 預設關閉，需主動啟用。它適用於該供應商的 OAuth
+`providers.<provider>.accountAutoPause` 預設關閉，需主動啟用（下方 Cloud Code Assist 例外除外）。它適用於該供應商的 OAuth
 帳戶、Codex 帳戶池（包含池模式下的主帳戶），以及已設定的 API 金鑰池項目。例如：
 
 ```sh
 ocx config set providers.anthropic.accountAutoPause.enabled true
 ocx config set providers.anthropic.accountAutoPause.consecutiveFailures 2
 ```
+
+Google Cloud Code Assist 供應商（`adapter: google`、`googleMode: cloud-code-assist`，例如
+`google-antigravity`）若完全沒有 `accountAutoPause` 設定，是唯一的例外：遇到**第一次**違反服務條款
+的帳戶停用，就暫停送出請求的帳戶；這是 Google 自己標示為永久且作用於整個帳戶的拒絕
+（`This service has been disabled in this account for violation of Terms of Service.`）。
+沒有明確啟用時，其他拒絕都不計入。這個預設只適用於送往 Google 自家 Cloud Code Assist 主機
+（HTTPS 的 `cloudcode-pa.googleapis.com` 或 `daily-cloudcode-pa.googleapis.com`）的 OAuth 帳戶；
+使用自訂 `baseUrl` 時中介者可能轉送拒絕，因此該供應商需要 `enabled: true`。任何
+`accountAutoPause` 值（包含空物件）都會取代這個預設：設 `enabled` 為 `false`，帳戶遭停用後仍可被選取；
+設為 `true` 則把下列每一種拒絕都計入 `consecutiveFailures`。申訴成功後，依下方方式恢復帳戶。
 
 `consecutiveFailures` 是 1 至 100 的整數，省略時使用 2。只有明確且屬於帳戶範圍的 HTTP
 401/403 拒絕才計入：組織禁止 OAuth、訂閱未啟用或已到期、帳戶被禁止使用 API／Claude Code、

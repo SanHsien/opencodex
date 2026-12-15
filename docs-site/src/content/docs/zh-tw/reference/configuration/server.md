@@ -582,7 +582,7 @@ API 頁面與 `PATCH /api/protocols/settings` 使用相同的驗證。
 
 | Key | 型別 | 預設值 | 說明 |
 | --- | --- | --- | --- |
-| `claudeCode.bodyStallSec?` | `number` | `90` | 原生 passthrough body 在讀取待決時的不活動預算（秒），非總持續時間。最小 1；精確 `0` 停用。 |
+| `claudeCode.bodyStallSec?` | `number` | `90` | 原生 passthrough body 在讀取待決時的不活動預算（秒），非總持續時間。傳入的位元組會重新計時串流期限，即使下一個 SSE 事件尚未完整。最小 1；精確 `0` 停用。 |
 | `claudeCode.bodyMaxBytes?` | `number` | `67108864` | 串流與緩衝回應的累積原生 passthrough body 上限。精確 `0` 停用。 |
 | `claudeCode.compatibility?` | `"shadow" \| "enforce"` | 未設定 | 針對轉換後的 `/v1/messages` 請求的選用相容性准入。`shadow` 會記錄不支援的功能並繼續；`enforce` 會在推論前回傳 Anthropic 形狀的 400。原生 Anthropic 透傳不受影響。 |
 | `claudeCode.authMode?` | `"proxy" \| "subscription"` | 自動 | 啟動如何處理 `ANTHROPIC_AUTH_TOKEN`。自動每次啟動偵測認證；明確值永不被覆寫。 |

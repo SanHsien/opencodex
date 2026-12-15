@@ -344,6 +344,7 @@ Codex-login 供應商上列出的每個裸 `gpt-*` id（此處為 **GPT-6-Nova**
 | `requiresReasoningPlaceholderModels?` | `string[]` | 上游會拒絕缺少 `reasoning_content` 的 tool_call 續接訊息的模型（DeepSeek thinking 模式）；重播快取未命中時會注入最小的佔位內容。預設沿用 `preserveReasoningContentModels`；設為 `[]` 可明確關閉。保留目的地的供應商儲存會保留已儲存的清單（包括 `[]`）；見[儲存供應商時會保留什麼](#儲存供應商時會保留什麼)。`PATCH /api/providers?name=<provider>` 接受陣列，或傳入 `null` 清除該欄位。 |
 | `showThinkingSummary?` | `boolean` | 當 Responses 用戶端省略 `reasoning.summary` 時顯示供應商產生的摘要。明確的線路 `"none"` 勝出；無法區分將偏好序列化為省略的用戶端。原始推理仍保留為內容，絕不會重新標記為摘要。`google-antigravity` 預設集預設為 `true`；明確的 `false` 會停用該預設。啟用顯示時，符合資格的 CCA、Vertex 與直接 Gemini 請求也會選擇加入 `generationConfig.thinkingConfig.includeThoughts`；圖片、Claude、gpt-oss 與無階梯 Vertex 請求則不會。這不會變更用戶端設定或全域目錄摘要預設值。 |
 | `hideRawReasoning?` | `boolean` | 將路由供應商的原始思維鏈保留在面對用戶端的內容通道之外（openai-chat `reasoning_content`、kiro 標籤、`response.reasoning_text.*`），同時供應商產生的摘要仍會在摘要通道上串流。明確的線路 `reasoning.summary: "none"` 會繼續隱藏兩者。這控制的是用戶端顯示的內容；並不會向用戶端隱瞞文字。Responses 橋接路由仍會在推理項目的 `encrypted_content` 內以 `ocxr1` 重放封套傳送它（那是 base64 JSON 而非加密），讓用戶端能在下一回合回顯。直接 Chat 與 Messages 編碼器在線路上沒有封套，因此這些用戶端不會收到複本，重放則來自伺服器端的推理重放快取。無論如何，`preserveReasoningContentModels` 重放與 DeepSeek 風格的延續都不受影響。預設關閉；原生 passthrough 路由會中繼上游自己的訊框並忽略此選項。同一供應商名稱的儲存即使在變更目的地後仍會保留被省略的值；`PATCH` 接受布林值或 `null` 以清除。 |
+| `rawReasoningAsSummary?` | `boolean` | 預設關閉的顯示相容選項，供 Codex Desktop 這類 Responses 用戶端使用。在最終為 `openai-chat` 的路由上收到 Responses 入站請求時，即使 `reasoning.summary` 被省略，也會把上游原始推理原文透過可展開的摘要通道逐字呈現。這不會產生摘要。開啟此選項且省略 `reasoning.summary` 時，該路由上供應商自行產生的摘要也會顯示，因此這是同一個可展開介面，而非僅顯示原始推理。`hideRawReasoning: true` 與明確的線路 `reasoning.summary: "none"` 優先。 |
 | `thinkingToggleModels?` | `string[]` | 使用 `thinking.enabled` 而非 effort 階梯的 chat 模型。 |
 | `thinkingBudgetModels?` | `string[]` | 使用整數 `thinking_budget` 的 chat 模型；effort 映射為預算比例。 |
 | `noVisionModels?` | `string[]` | 透過視覺 sidecar 發送的純文字模型；比對容忍 Ollama `:size` 標籤。 |
@@ -425,7 +426,7 @@ Round-robin 逐請求選取金鑰，且不會儲存新的現用金鑰。已知�
 
 目的地指轉接器、base URL（比較協定與主機時不分大小寫，忽略結尾斜線），以及請求有指定時的驗證模式。把供應商移到其他目的地時，描述舊上游的十四項設定和為舊上游核發的金鑰池都不會帶過去。儲存絕不會把舊列的其餘部分合併進新列。供應商層級的 `modelDiscovery` 區塊遵循相同的目的地規則：同目的地且省略它的儲存會保留它，移動則丟棄它。
 
-`hideRawReasoning` 是操作者的顯示政策，因此同名供應商的儲存在請求省略它時會保留已儲存的值，即使在目的地移動之後亦同。請求中傳送的值會勝出，包括 `false`。
+`hideRawReasoning` 與 `rawReasoningAsSummary` 是操作者的顯示政策，因此同名供應商的儲存在請求省略它們時會保留已儲存的值，即使在目的地移動之後亦同。請求中傳送的值會勝出，包括 `false`。
 
 選用的 `inferContextWindow` 設定也會在省略它的同名儲存中存活，包括目的地移動。其讀取、更新與清除行為說明於[自訂供應商的上下文視窗](#自訂供應商的上下文視窗)。
 

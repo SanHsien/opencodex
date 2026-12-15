@@ -121,3 +121,7 @@ model_provider = "opencodex"
 如果 Devin 在產生輸出或執行動作之前，就以速率限制拒絕直接請求，OpenCodex 會回傳 HTTP 429 與 JSON 錯誤。這樣 Grok 就能辨識該限制，而不是顯示來自失敗的 HTTP 200 串流的泛用 500 錯誤。如果回應包含 `Retry-After`，請在重試前遵守該延遲。沒有重設提示的已用盡額度不會得到預設延遲。既有的 OAuth 帳號容錯移轉仍然適用。這個 HTTP 429 處理也適用於非串流的 Responses 請求。
 
 對於串流請求，OpenCodex 會等待最多所設定的停滯逾時時間，以接收這個早期的拒絕。如果該等待到期，它會開啟 SSE 回應，並讓既有的串流看門狗處理停滯。HTTP 標頭送出之後，較晚的失敗會以 `response.failed` 留在串流中。
+
+## xAI OAuth 在 Legacy 隱私模式回傳 403
+
+若 `ocx provider test xai` 或 Grok 回合告知帳戶使用 **Legacy (no storage)**，請開啟 xAI／Grok 隱私設定，把帳戶切換為 **Privacy Mode**，再重新執行 `ocx provider test xai`。這個設定也會擋下模型探索與額度檢查，它們會在 OpenCodex 服務日誌中回報相同的指引。既有的 OAuth 登入可以保留。若 Grok 模型屬於 Responses combo，combo 可以改試其他合格模型；combo 用盡合格模型時，已確認的上下文視窗錯誤或適用的額度回應優先於 Privacy Mode 指引。

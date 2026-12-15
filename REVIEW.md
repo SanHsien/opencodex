@@ -1179,3 +1179,19 @@ Codex（gpt-6.1-sol，唯讀）覆核 ensure 並行修正與「只有 ctime 變�
 | Image／search relay fixture 預算 | `7b1f47653b` #8903 | `792c564942` |
 | LLMTR 參考列 | `6112c07a2f` #7955 | `792c564942` |
 | Unified pool settings 回傳 inert | `55dd7b1812` #8825 | `792c564942` |
+
+## 2026-12-15：上游逐筆審查第 5 批
+
+| 修正 | 上游 | 修復 commit |
+|---|---|---|
+| Cloud Code Assist 帳戶在第一次服務條款停用即暫停（無需 opt-in，僅限 Google 官方主機） | `5069c7833e` #8826 | `FIX_COMMIT_SHA` |
+| Updater 與 client fixture 隔離主機安裝 | `9f1537df90` #8905 | `FIX_COMMIT_SHA` |
+| OpenCode 依模型選擇 Connect 協定 | `d56f721d1b` #8856 | `FIX_COMMIT_SHA` |
+| Google 429 只在帶重試證據時重放 | `23550ff4aa` #8897 | `FIX_COMMIT_SHA` |
+| xAI Legacy 隱私模式 403 給出 Privacy Mode 指引 | `79a85fc97a` #8901 | `FIX_COMMIT_SHA` |
+| Codex Business／Enterprise 群組制 spend_control 配額 | `fbdccd82a7` #8888 | `FIX_COMMIT_SHA` |
+| Anthropic 無方案視窗時以 extra_usage 回報月用量 | `64bfd29355` #8889 | `FIX_COMMIT_SHA` |
+| `ocx claude` 依模型套用 session 專屬 compact 視窗 | `191572b76c` #8688 | `FIX_COMMIT_SHA` |
+| Chat 原始推理可 opt-in 走摘要通道 | `4f757e94b6` #8773 | `FIX_COMMIT_SHA` |
+| Remote Link 重試自有反向轉送並回報 relay 降級 | `9646ad3e4b` #8924 | `FIX_COMMIT_SHA` |
+| 原生 Messages 分段串流持續前進 | `659d59a7be` #8883 | `FIX_COMMIT_SHA` |

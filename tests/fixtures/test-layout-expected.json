@@ -5,6 +5,8 @@
   "codex-app-rewrite-routing.test.ts": "codex-integration",
   "pi-family-developer-role.test.ts": "clients",
   "search-empty-completion.test.ts": "responses",
+  "google-429-retry-evidence.test.ts": "adapters/google",
+  "responses-chat-raw-summary.test.ts": "responses",
   "developer-role-rejection-boundary.test.ts": "server",
   "developer-role-rejection.test.ts": "lib",
   "alibaba-token-plan-developer-role.test.ts": "providers",

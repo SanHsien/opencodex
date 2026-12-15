@@ -861,6 +861,17 @@ HMAC 等值標籤。**不會儲存提示文字、原始物件或跨執行穩定�
 別名和埠。`PUT /api/claude-code` 接受部分更新並保留省略的欄位；`null` 會重置
 context/blocklist/compact-window 值。
 
+## 每週訂閱保留
+
+若要把 Claude 訂閱的每週額度留給互動工作，請啟用
+[`subscriptionReserve`](/zh-tw/reference/configuration/#claude-訂閱保留) 並設定轉送目的地。在你的用戶端
+或包裝程式中，對想在額度偏高時改道的個別 `/v1/messages` 請求加上 `x-ocx-priority: background`。
+未標記的請求一律視為互動式，包含 Haiku 回合、subagent 與沒有工具的短請求。
+
+proxy 從同一訂閱 credential 與上游的 passthrough 回應學習每週用量，只引導原本會走該 passthrough 的
+請求。帶有訊息串的請求維持原上游。觀察值在 30 分鐘後或每週視窗重設時（取先到者）失效，重啟時清除。
+已經走 proxy 管理 credential 的請求使用一般路由；備用供應商依自己的一般路由與計費政策處理被改道的請求。
+
 ## 疑難排解
 
 #### Chat routes

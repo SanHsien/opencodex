@@ -358,6 +358,12 @@ ocx service repair
 
 若輔助監聽器無法繫結，啟動時會指名 `unauthenticatedLoopbackListener` 或 `hub.managementIngress` 以及實際位址。請修正該監聽器或釋出其位址；只改公開 proxy 連接埠並不能修復固定的輔助連接埠。手動編輯而格式錯誤的監聽器區塊會發出警告並維持停用，同時保留不相關的設定。
 
+### 從連線用戶端讀取用量
+
+在 hub 的資料監聽器上以 `GET /v1/usage/windows` 讀取單一上游帳戶的快取訂閱額度。在 `x-opencodex-api-key` 或 `Authorization: Bearer` 帶上已設定的用戶端金鑰；該金鑰必須恰好只允許一個供應商，且模型允許清單為空。其他 credential（含共用的實例 token 與 admin token）會得到 `401`。
+
+若供應商到了帳戶選擇階段且登錄了多個帳戶，hub 回傳 `403 usage_windows_account_scope_required`。已停用的供應商，以及沒有針對目前 OAuth credential 驗證過讀數的帳戶，回傳空的 `windows` 清單。Kiro 額度讀數十分鐘後失效；重啟後，沒有所有權證據的快取讀數在取得驗證過的讀數之前保持隱藏。Remote Link 提供 `/v1/usage`，不含 `/v1/usage/windows`。
+
 ## Return a hub to standalone
 
 Run `ocx hub disable [--json]` on the hub to remove `hub`, `unauthenticatedLoopbackListener`, `runtimeRole` and `hostname` together in one validated write. Provider settings, the port and saved API keys are retained. A client or standalone configuration is refused without changes.

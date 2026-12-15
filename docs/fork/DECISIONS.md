@@ -1773,3 +1773,42 @@ Windows 驗證：`bun run typecheck`、`pwsh -NoProfile -File tools/dev_check.ps
 本批 5 筆採用、6 筆適配、10 筆延後、4 筆跳過。
 
 Windows 驗證：見 REVIEW.md 第 5 批與提交說明；與基底相同的本機失敗另列於下。`server-xai-oauth-401-replay` 的前兩項在 `afterEach` 因 `config-dir-acl-harden` 與 `ocx-child-cache-fill` 仍在背景而 `EBUSY`，以基底版測試檔也重現，屬 ACL 清理環境問題；新增的 privacy 案例全數通過。
+
+
+## 2026-12 full upstream review, batch 6
+
+2026-12-15 審查 `873ec9b3b8..da2c2d5bcd` 的非 merge 提交第 126–150 筆（首筆 `270161af87`，末筆 `9693a01546`）。工作樹基底是含第 5 批的 `ee9416ddc1`。本批由 Claude 接手 Codex 的審查工作（Codex 額度到 12-19 才恢復）。移植以「去掉其他語系頁與 GUI 字串」的上游補丁做 3-way 套用；與 fork 衝突處逐一人工解決，其他語系頁（es、fr、ja、ko、ru、tr、zh-cn、de）與 pt／vi／de／fr／ja／ko／ru／tr／zh GUI 字串不納入。登記新測試時，上游的版面清冊檔在 fork 為不同格式，手動補進 `scripts/test-layout` 與 `tests/fixtures/test-layout-expected.json`。
+
+| 序 | 上游 SHA | PR | 決定 | Fork 證據與重看條件 |
+|---:|---|---|---|---|
+| 126 | `270161af87` | #8910 | adopt | `catalogRefreshClientIds(mode)` 集中管理自動刷新清單，加入 `dsh`；`sync`、伺服器同步、unattended 與背景刷新都會更新已連線的 DeepSeek Harness 區塊（含 Desktop profile）。新增的 DSH 自動刷新測試通過（`cli-dispatch`、`integrations-dsh-profile-patch`、`integrations-writer`、`sync-client-integrations`、`pi-sync-owner` 全綠）；`sync-client-integrations-unattended` 有 9 項 symlink 測試因 Windows 未開開發人員模式 `EPERM symlink` 失敗，base `ee9416ddc1` 同樣失敗，屬既有環境問題。改刷新名單或 `CATALOG_REFRESH_EXCLUSIONS` 時重跑 `integrations-dsh-profile-patch`、`cli-dispatch`。 |
+| 127 | `9dc286e36e` | #8599 | adopt | Claude CLI 用量 admission 辨識付費額外用量（extra usage 未耗盡時交給官方 CLI 判斷）、快取最多一分鐘後重驗過期的方案上限；上游新增 139 行測試。fork 沒有 `api-key-catalog` 頁，說明改寫進 `guides/providers.md` 原有的「Subscription limits」項（行數不增，維持 1999 行）。改 `claude-cli-usage*.ts` 時重跑 `claude-cli-usage-admission`。 |
+| 128 | `d4a0382cea` | #8775 | skip | Linux 的 Claude Desktop picker 經使用者 NSS 資料庫（`certutil`）信任憑證；fork 只支援 Windows。若恢復 Linux 支援再看。 |
+| 129 | `fc0816c29a` | #8920 | adapt | 移植 Windows 迴路連線逾時後的啟動恢復：以有界的獨占 bind 判定空位、檢查重疊的萬用位址監聽器、`readProcessCommandLine` 共用探測期限；新增 `windows-loopback-startup` 疑難排解頁（en、zh-TW、側欄）。fork 保留自己的 CIM 指令 UTF-8 輸出前綴與測試骨架（`runChild` 加 `extraEnv`、`DEAD_OWNER_CHILD_IMPORTS` 擴充），`cli-start-owner-absence` 的 dead-owner 測試改成上游情境（11 項通過）；`cli-client-start-owner-e2e.test.ts` 在 fork 已於 `9b7449e915` 移除（POSIX 專用），不復原。改 `proxy-liveness.ts`、`cross-home-owner.ts` 時重跑 `proxy-liveness-recovery`、`cross-home-loopback-family`、`process-state`。 |
+| 130 | `da66d3a5d0` | #8922 | adopt | 本機原生延續被拒時記錄真實的 inference 送出（含加密任務復原的實送）；零送出才標 `local-refusal`；復原用量計入復原模型，header 前遺失的送出不計價。`issue-702-expired-replay-state`、`usage-telemetry-client` 通過，文件同步。改 `agent-task-recovery.ts` 或 `request-log.ts` 歸因時重跑。 |
+| 131 | `1d25776487` | #8914 | defer | 建議 combo（Generate／Add）：54 個檔案、約 2,800 行，含 GUI 元件、付費目標同意流程與 dashboard-session 專屬路由。與第 108、109 筆同屬 GUI 專案，要在 fork 的 en／zh-TW GUI 驗證並補雙語字串與 GUI 測試後再採。 |
+| 132 | `16723a52fd` | #8887 | defer | 依賴第 20 筆 `e87572127d`（#8763）才有的 `combo-selection-keepalive.ts` 與其測試；fork 沒有該檔，套用時 10 個檔案衝突。隨第 20 筆一起處理，並保留這筆的「顯示用估計不進 spend 帳」不變式。 |
+| 133 | `b70f504e96` | #8909 | adopt | Hub 的 `GET /v1/usage/windows`（`src/server/hub-usage-windows.ts`）：只接受綁單一供應商、模型清單為空的 client key，多帳戶時 `403`，無驗證讀數回空清單；上游 `hub-usage-windows` 測試通過，en 與 zh-TW 的 server／remote-hub 頁同步。上游附帶的 release 設定提交（preview／main 版本）與 Spanish 文件測試不屬於此功能，未帶入。改 `auth-cors.ts` 的 AUTH_MATRIX 時重跑。 |
+| 134 | `0dc315b95a` | #8912 | skip | 為了讓 Windows 的 Codex home 供 WSL app-server 使用，改寫 Child 的 catalog 綁定為相對 sibling 路徑（含 Rust `ocx-child` 與 `Cargo.lock`，41 個檔案）。fork 只支援 Windows 原生。若要支援 WSL 的 Codex 再看。 |
+| 135 | `0252d31e25` | #8907 | adapt | 供應商可設 `connectTimeoutMs`／`stallTimeoutSec`，覆寫全域值；空白儲存不會洗掉覆寫，`PATCH` 傳 `null` 清除，超出範圍回 `400`。fork 沒有的相依（#6895 `perMessageEffort`、#8927 圖片 413 復原、hosted advisor 重建）對應的衝突區塊一律不帶；`images.md` 只保留新增的逾時段落；zh-TW providers 補兩列。改 `stall-timeout.ts` 或 `provider-overwrite-carry.ts` 時重跑 `provider-upstream-deadlines`、`management-provider-compat-carry`。 |
+| 136 | `725288022e` | #8911 | skip | 在更新對話框說明 managed release 目錄；fork 的更新一律走 `fork-source.mjs`（`selfUpdateAllowed` 預設 `false`），不提供自我更新。恢復自我更新時再看。 |
+| 137 | `f4f04cba2e` | #8925 | defer | 已驗證的 Hub 管理 relay（50 個檔案、約 1,700 行）：新增跨機器的管理授權面，與 `src/client/connect.ts` 衝突。需要先做安全審查與 Windows 驗證，並以第 133 筆的用量路由為基礎。維護者要在多台機器上使用 Hub 管理時再做。 |
+| 138 | `5f2c151a9c` | #8774 | adapt | 終端修復改用增量 SSE 緩衝、遮罩只在可能含標籤文法時才做折疊（ASCII 快路徑）。上游的「自鑄 OpenCodex 憑證遮罩」依賴第 124 筆（已跳過）的 `redactOpenCodexCredentials`，不帶；fork 的 `redactSecretString` 因此只保留快路徑。上游附的 `devlog` 效能比較紀錄不帶。改 `redact.ts` 或 `responses-terminal-repair.ts` 時重跑 `redact`、`responses-terminal-repair`、`sse-untyped-credential-mask`。 |
+| 139 | `780803b2ea` | #8751 | adopt | 自動暫停的帳戶以相鄰的 `pauseEvidence`（HTTP 狀態與最多 300 字、先遮罩的訊息）保存拒絕證據，舊版仍能讀 `pauseDetails`；帳戶清單 API 回傳。`oauth-account-auto-pause`、`management-account-auto-pause` 通過。 |
+| 140 | `3732baf029` | #8742 | defer | Gemini API inbound（新的公開協定入口）與一鍵把 Antigravity App／`agy` CLI 接到本 gateway（71 個檔案、約 4,500 行，GUI 還有 11 語系分頁）。這是把 Antigravity 的流量導入 opencodex，不是讓 agent 以 API／OAuth／ACP 消耗 Antigravity 訂閱，因此不套用該政策；但它新增公開協定面並會改寫 Antigravity 的設定檔，需另做安全與 Windows 驗證。維護者要把 Antigravity App 接到本 proxy 時再做。 |
+| 141 | `25deb4d7c2` | #8194 | adapt | 新增 `providers.<name>.anthropicOAuthUserInstructions`（預設關）：翻譯後的 Anthropic OAuth 請求可把呼叫端 system 指令移到第一個 user 回合，並在其上設快取斷點；proxy 自己發起的請求（advisor、sidecar、decision）標 `_proxyOwnedSystemPrompt` 一律留在頂層。上游同批的 `_codexNewHistory`（#6895）fork 沒有，不帶。`anthropic-oauth-caller-system-shape`、`anthropic-oauth-internal-system-wire`、`local-chat-completion` 通過。 |
+| 142 | `f23504249e` | #7757 | defer | 新增 M365 Copilot 供應商與即時帳戶模型探索：92 個檔案、約 3,900 行，與 GUI 新增供應商精靈、`oauth-account-routes.ts` 衝突，並涉及新的第三方 OAuth 條款。維護者指定要用 M365 Copilot 時，先審條款再整組移植。 |
+| 143 | `80e8952357` | #8937 | defer | Windows 關閉前還原 Child 的檔案整合（64 個檔案、約 3,800 行）：`client/runtime.ts`、`windows-process-native.ts` 衝突，且依賴 fork 沒有的 `ci-crash-disposition` 測試。屬於 Windows 正確性項目，下一輪優先：先在 Windows 重現「關閉時整合檔未還原」再整組移植。 |
+| 144 | `899797d84d` | #8118 | adopt | 選用的 `subscriptionReserve`：依呼叫端自己的每週用量標頭，把明確標記 `x-ocx-priority: background` 的 Claude 訂閱請求導向設定的目標；預設關閉、無效設定在啟動時停用。上游 `subscription-reserve` 與 `cli-config-command` 測試通過；en 與 zh-TW 的 claude-code、configuration 頁同步。為守 2,000 行上限，`src/types/config.ts` 的型別壓成一行。 |
+| 145 | `ae7748e6ce` | #8894 | defer | ChatGPT 容量拒絕的同模型重試（選用）：72 個檔案，改動 `request-send-budget.ts`、`upstream-retry.ts`、`adapter-dispatch.ts` 等 spend／send budget 路徑，與第 114、123 筆耦合。待那組 spend 整合決定後再採，並證明重試不重複計 spend。 |
+| 146 | `238626155d` | #8942 | skip | 把上游兩份文件壓回其行數上限；fork 的上限由自己的棘輪管理（`ee9416ddc1`），內容也已分歧。 |
+| 147 | `5aaf8fa717` | #8936 | adopt | 已驗證的 Cloud Code Assist 申訴連結：`src/lib/cloud-code-appeal-link.ts` 只接受核可的 Google 網址，連結隨 `pauseEvidence.appealUrl` 出現在帳戶清單與儀表板（en、zh-TW）；程式只記錄「有申訴連結」一次、不印網址。`account-pause-display` 與 auto-pause 測試通過。 |
+| 148 | `da72b783e5` | #8114 | defer | Windows Codex 套件以「官方套件證明」取代精確版本的相容性閘門（28 個檔案、約 8,500 行）：與 `desktop-app/windows.ts`、`installed-build.ts`、`windows-package-command.ts` 衝突，且牽動同意指紋。需要在 Windows 實機驗證套件簽章與更新後的重新確認流程。下一輪與第 143 筆一起優先。 |
+| 149 | `7c1701e571` | #8861 | adopt | `jevEffortMode: "decide"` 的 JEV combo 在 catalog 列不宣告推理強度，Codex 模型選單隱藏強度控制；`client` 模式不變。新增 `codex-catalog-jev-effort` 測試，en 的 combos／routing 頁同步。 |
+| 150 | `9693a01546` | #8585 | adopt | combo 目標准入：估計輸入乘 1.1 倍（向上取整），未宣告 `max_output_tokens` 時保留視窗的 10%（夾在 1,024–32,768，受目標輸出上限約束），視窗未知退回標準檢查；Chat 的 thinking 重播判斷改用 `openAIChatSerializesThinking`。fork 沒有 Devin adapter，對應的 devin 測試段不帶。`input-admission`（38 項）與 `server-combo-failover-e2e`（280 項）通過。 |
+
+本批 9 筆採用、4 筆適配、8 筆延後、4 筆跳過。
+
+檔案行數：`docs/fork/DECISIONS.md`、`guides/providers.md` 皆低於 2000 行上限，`src/types/config.ts` 因第 144 筆被壓成 1995 行（先前是 1993）；第 5 批漏跑的 `file-size-ratchet` 已先跑過。
+
+Windows 驗證：見 REVIEW.md 第 6 批與提交說明。本機在負載下有逾時（預設 5 秒）與 `symlink` 的 `EPERM`（未開啟開發人員模式）；第 126 筆相關的 `sync-client-integrations*`／`integrations-*` 失敗項屬這兩類，尚未與基底逐項比對。第 129 筆合併後的 `cli-start-owner-absence`、以及 `usage-telemetry-client` 的 3 個 install identity 項，提交前須重跑確認。

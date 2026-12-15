@@ -794,6 +794,9 @@ Combo id 未知。回應為 HTTP 404 並帶 type `invalid_request_error`。執�
 
 ### 上下文視窗拒絕
 
+送往已知上下文視窗與輸入上限的 Responses combo 目標之前，OpenCodex 會把估計輸入 token 乘以 1.1 倍並向上取整。調整後的輸入必須不超過輸入上限，且調整後輸入加上輸出保留必須不超過上下文視窗。即使呼叫端省略 `max_output_tokens`，此閘門仍可略過目標：此時保留目標視窗的 10%，限制在 1,024–32,768 token；已知的目標輸出上限會限制保留量（含呼叫端自訂配額時）。視窗未知的目標退回標準輸入檢查（`checkInputAdmission`）。
+
+
 組合復原沿用 Responses 復原所用、有界的上下文溢位偵測器。它讀取最內層的供應商訊息，包含 `context_length_exceeded`、`prompt is too long`、`input is too long for requested model` 與 `Please reduce the length of the messages or completion`。後三者只有在供應商訊息以它們開頭時才算（Anthropic 的則連同其 token 數），所以把其中一個當作參數值引用的驗證錯誤，或包住其中一個的 SDK 錯誤字串，都不符合資格。與不相關訊息並存的代碼、格式錯誤的 JSON、參數驗證錯誤，或要求縮短某個參數的一般指示，同樣不符合資格。已確定的輸出絕不重播。備援策略、支出同意與傳送預算仍然適用；每次實體嘗試各自保留自己的用量。當符合資格的目標或傳送預算用盡時，第一個確認的 HTTP 400 上下文拒絕，優先於之後可重試的錯誤，包含配額錯誤。之後的致命拒絕仍會立即停止。
 
 ### 為什麼 failover 在第一個錯誤後就停止了？

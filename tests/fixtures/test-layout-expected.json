@@ -13,5 +13,11 @@
   "gpt62-provider-rows.test.ts": "providers",
   "free-directory-llmtr.test.ts": "providers",
   "command-code-tool-schema.test.ts": "providers",
-  "responses-native-sse-stall.test.ts": "responses"
+  "responses-native-sse-stall.test.ts": "responses",
+  "anthropic-oauth-caller-system-shape.test.ts": "adapters/anthropic",
+  "anthropic-oauth-internal-system-wire.test.ts": "adapters/anthropic",
+  "provider-upstream-deadlines.test.ts": "responses",
+  "subscription-reserve.test.ts": "claude-integration",
+  "hub-usage-windows.test.ts": "server",
+  "codex-catalog-jev-effort.test.ts": "codex-integration"
 }

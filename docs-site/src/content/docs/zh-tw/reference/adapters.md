@@ -315,6 +315,8 @@ provider 的快取。
 
 ## `anthropic`
 
+關於選用的 OAuth 相容設定與系統指令優先順序的變化，請參閱[英文標準文件](/reference/adapters/#anthropic)。
+
 **目標：** Anthropic **Messages**（`/v1/messages`）。
 **認證：** `key`（預設 `x-api-key`，或設定 `apiKeyTransport: "bearer"` 時使用
 `Authorization: Bearer`）或 `oauth`（Bearer + `anthropic-beta`，用於 Claude Pro/Max）。

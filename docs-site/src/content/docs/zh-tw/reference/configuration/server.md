@@ -238,10 +238,13 @@ x-opencodex-api-key: your-secret-token
 | 端點 | `Authorization: Bearer` | `x-opencodex-api-key` | `x-api-key` |
 | --- | --- | --- | --- |
 | `/v1/responses` | 接受 | 接受 | 不接受 |
+| `/v1/usage/windows` | 接受 | 接受 | 不接受 |
 | `/v1/chat/completions` | 接受 | 接受 | 不接受 |
 | `/v1/messages` | 接受 | 接受 | 接受 |
 | `/v1/messages/count_tokens` | 接受 | 接受 | 接受 |
 | `/v1/models` | 接受 | 接受 | 接受 |
+
+用量視窗需要一把綁定單一供應商、且涵蓋其所有模型的已設定金鑰。見[從連線用戶端讀取用量](/zh-tw/guides/remote-hub/#從連線用戶端讀取用量)。
 
 Responses 與 Chat Completions 接受 `x-opencodex-api-key` 中已識別的資料平面憑證；僅當該專用標頭缺少或移除前後空白後為空時，也接受 `Authorization: Bearer`。移除前後空白後非空的專用標頭具有優先權，即使其值無效，有效 bearer 也不能補救。無關 bearer 不授予代理存取權，這些路由不接受 `x-api-key`。產生的 `apiKeys` 與共用資料權杖以常數時間比較；管理憑證不授予模型存取權。
 

@@ -178,6 +178,7 @@ export default defineConfig({
           collapsed: true,
           items: [
             { label: "Windows Memory Growth", translations: { "zh-TW": "Windows 記憶體增長" }, slug: "troubleshooting/windows-memory" },
+            { label: "Windows Startup and Loopback Timeouts", translations: { "zh-TW": "Windows 啟動與本機迴路逾時" }, slug: "troubleshooting/windows-loopback-startup" },
             { label: "Disk Usage from Temp Files", translations: { "zh-TW": "暫存檔磁碟用量" }, slug: "troubleshooting/disk-usage-temp-files" },
             { label: "Codex Cannot Sign In or Load", translations: { "zh-TW": "Codex 無法登入" }, slug: "troubleshooting/codex-cannot-sign-in" },
             { label: "Update Failed on Windows", translations: { "zh-TW": "Windows 上更新失敗" }, slug: "troubleshooting/update-failed" },

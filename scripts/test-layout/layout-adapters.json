@@ -31,5 +31,7 @@
   "claude-chat-tool-dispatch.test.ts": "claude-integration",
   "claude-chat-tool-dispatch-routes.test.ts": "claude-integration",
   "anthropic-affinity-restart.test.ts": "adapters/anthropic",
-  "anthropic-affinity-store.test.ts": "adapters/anthropic"
+  "anthropic-affinity-store.test.ts": "adapters/anthropic",
+  "anthropic-oauth-caller-system-shape.test.ts": "adapters/anthropic",
+  "anthropic-oauth-internal-system-wire.test.ts": "adapters/anthropic"
 }

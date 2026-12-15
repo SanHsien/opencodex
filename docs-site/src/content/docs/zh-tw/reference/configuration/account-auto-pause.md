@@ -40,6 +40,7 @@ Google 因違反服務條款停用帳戶，或降為沒有點數的免費方案�
 暫停不會取消已送出的工作或變更憑證，只輸出一行不含帳戶識別資訊與上游錯誤文字的一般日誌。
 
 `ocx account list <provider>` 顯示暫停原因。儀表板的 Paused 標記會顯示原因與時間。
+自動暫停的 OAuth 帳戶，帳戶清單 API 也會在 `pauseEvidence` 回傳拒絕的 HTTP 狀態與最多 300 字元、已遮罩的訊息；已確認的第一方 Cloud Code Assist 停權若附有核可的 Google 申訴網址，儀表板會在該暫停帳戶旁顯示申訴連結，清單 API 以 `pauseEvidence.appealUrl` 提供。
 使用 `ocx account resume <provider> <account-id-or-alias>` 清除原因並允許再次選取；
 在 API 金鑰列按 Resume 也會啟用該金鑰。此政策不會自動恢復帳戶；明確登入會清除它記錄的暫停，
 而 [`resume --if-healthy`](/zh-tw/reference/cli/providers-accounts/#健康時恢復) 會先讀取健康狀態再恢復。

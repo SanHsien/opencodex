@@ -1195,3 +1195,21 @@ Codex（gpt-6.1-sol，唯讀）覆核 ensure 並行修正與「只有 ctime 變�
 | Chat 原始推理可 opt-in 走摘要通道 | `4f757e94b6` #8773 | `5b9de2fceb` |
 | Remote Link 重試自有反向轉送並回報 relay 降級 | `9646ad3e4b` #8924 | `5b9de2fceb` |
 | 原生 Messages 分段串流持續前進 | `659d59a7be` #8883 | `5b9de2fceb` |
+
+## 2026-12-15：上游逐筆審查第 6 批
+
+| 修正 | 上游 | 修復 commit |
+|---|---|---|
+| DSH 納入自動 catalog 刷新（`catalogRefreshClientIds`） | `270161af87` #8910 | `FIX_COMMIT_SHA` |
+| Claude CLI 辨識付費額外用量並重驗過期方案上限 | `9dc286e36e` #8599 | `FIX_COMMIT_SHA` |
+| Windows 迴路連線逾時後以有界獨占 bind 恢復啟動 | `fc0816c29a` #8920 | `FIX_COMMIT_SHA` |
+| 本機原生延續被拒的歸因與復原用量 | `da66d3a5d0` #8922 | `FIX_COMMIT_SHA` |
+| Hub `GET /v1/usage/windows` 的單供應商 key 範圍 | `b70f504e96` #8909 | `FIX_COMMIT_SHA` |
+| 供應商層級 `connectTimeoutMs`／`stallTimeoutSec` 覆寫 | `0252d31e25` #8907 | `FIX_COMMIT_SHA` |
+| 終端修復與憑證遮罩的效能（去除重複計量） | `5f2c151a9c` #8774 | `FIX_COMMIT_SHA` |
+| 自動暫停帳戶保留上游訊息與狀態（`pauseEvidence`） | `780803b2ea` #8751 | `FIX_COMMIT_SHA` |
+| Anthropic OAuth 翻譯請求的呼叫端 system 指令位置（選用） | `25deb4d7c2` #8194 | `FIX_COMMIT_SHA` |
+| Claude 訂閱的每週保留（選用） | `899797d84d` #8118 | `FIX_COMMIT_SHA` |
+| Cloud Code Assist 申訴連結只接受核可網址 | `5aaf8fa717` #8936 | `FIX_COMMIT_SHA` |
+| decide 模式 JEV combo 不宣告推理強度 | `7c1701e571` #8861 | `FIX_COMMIT_SHA` |
+| combo 目標准入的輸出保留與估計邊際 | `9693a01546` #8585 | `FIX_COMMIT_SHA` |

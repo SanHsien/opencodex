@@ -82,6 +82,7 @@ Codex Auth 頁面將此 picker 行為作為選擇加入功能暴露。停用它�
 | `stickyLimit?` | `number` | `1` | 在一個 round-robin 批次中保留的成功請求數。範圍 1–100。 |
 | `defaultEffort?` | `"low" \| "medium" \| "high" \| "xhigh" \| "max" \| "ultra" \| null` | 未設定 | 當 combo 設定非 null 預設值且目標支援清單已知且非空時，`defaultEffort` 會補入省略的 `reasoning.effort`。目標支援設定值時保留該值，否則選擇不高於設定值的最高支援層級；若沒有更低層級，則使用最低支援層級。未知或空清單不會注入預設值。 |
 | `reasoningEffortMode?` | `"strict" \| "adaptive"` | `"strict"` | `"strict"` 對所有已知目標層級清單取交集，包括空清單；`"adaptive"` 排除空清單。未知清單在兩種模式下都不限制目錄交集。傳送時，明確空清單在兩種模式下都會移除 effort/thinking 控制；未知清單只在 adaptive 移除。`reasoning.summary` 保持不變。已知非空目標的 effort 解析、目標選擇及順序不變。 |
+| `jevEffortMode?` | `"decide" \| "client"` | `"decide"` | 僅 JEV。`"decide"` 會把決策的 effort 套用到第一個子請求，以及該回合的工具呼叫延續（只要目標仍提供該 effort），並覆寫呼叫方。此模式下 Combo 不會公告任何推理 effort 等級，因此 Codex 模型選擇器會隱藏 effort 控制項。`"client"` 保留決策的目標、公告一般 Combo 的 effort 階梯，並套用一般 Combo 的 effort 政策，包含 `defaultEffort` 與 `defaultEffortMode`（`"force"` 仍會覆寫呼叫方）。只有 `"client"` 會被儲存。請參閱[共用限制、狀態與統計](/zh-tw/guides/combos/#共用限制狀態與統計)。 |
 | `alias?` | `string` | — | 可選的公開模型 id，取代標準 picker slug。 |
 | `nativeAlias?` | `boolean` | `false` | 讓目前支援的裸原生 id 僅對該未限定 id 取得優先。裸 `gpt-5.6-*` id 使用 Codex 池／Direct 憑證。帳號限定路由保持獨立。供應商限定路由（如 `openai-apikey/gpt-5.6-*`）使用其設定的 API-key 路由，且永不會落到原生別名。 |
 | `displayName?` | `string` | — | 僅顯示的目錄標籤，對原生別名為必填且非空。 |

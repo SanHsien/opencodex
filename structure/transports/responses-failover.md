@@ -483,12 +483,13 @@ the formatter in `tests/server/retry-after-429.test.ts`, and the native Chat cla
 A combo child is admitted against two budgets, not one. `resolveInputCeiling` in
 `src/server/responses/input-admission.ts` answers "how much input may this target take", which
 `modelMaxInputTokens` can tighten below the window. The context window itself is what input and
-output actually share. When the caller declared `max_output_tokens`,
-`checkComboTargetInputAdmission` requires both `estimated input <= ceiling` and
-`estimated input + min(declared output, target output ceiling) <= window`, so the output reserve
-is counted once rather than charged twice against an already-tightened input budget.
-Both direct and combo estimates use the Chat adapter's effective thinking replay policy (explicit
-preserve lists, or DeepSeek Flash/Pro detection when unset), omitting thinking only when that wire omits it.
+output actually share. When both limits resolve, `checkComboTargetInputAdmission` requires
+`margin-adjusted estimate <= ceiling` and `margin-adjusted estimate + output reserve <= window`,
+where the margin is 1.1x (rounded up). The reserve is the declared `max_output_tokens` capped by the
+target's output ceiling; when the caller declared none it is 10% of the window, clamped to
+1,024-32,768 and capped by the target's output ceiling when known. The reserve is counted once rather than charged twice against an already-tightened input budget.
+Both direct and combo estimates use the Chat serializer's `openAIChatSerializesThinking` decision
+(explicit preserve lists, or DeepSeek Flash/Pro detection when unset), omitting thinking only when that wire omits it.
 
 The refusal is local: HTTP 413 `input_admission_refused` before any upstream bytes are sent, which
 existing combo policy already treats as a safe hop. That ordering is the whole point. A target whose
@@ -499,8 +500,7 @@ target may be tried. When every failed target of an exhausted combo was refused 
 
 Scope is deliberately narrow. Direct and single-target requests keep the loose 2.5x
 pathological-input gate, because they have nowhere to hop. Compaction turns stay exempt. Unknown
-context and a caller that declared no output allowance both remain fail-open, so this invents no
-limits for custom providers. Canonical native slugs that the narrower pinned table does not carry
+windows fall back to the direct `checkInputAdmission`, so this invents no limits for custom providers. Canonical native slugs that the narrower pinned table does not carry
 resolve their window from the generated in-tree bundle, which is what made the gate inert on the
 route where this was first observed; explicit provider and operator caps may only narrow it.
 

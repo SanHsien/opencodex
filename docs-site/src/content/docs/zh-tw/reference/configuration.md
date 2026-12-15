@@ -105,3 +105,17 @@ opencodex 透過臨時檔加上重新命名（`atomicWriteFile`）寫入受管�
 而使重新命名被拒，opencodex 會清除該屬性並重試一次；仍失敗時會回報 `Codex catalog is read-only: <path>`，
 而不是單純的 `EPERM`。
 :::
+
+## Claude 訂閱保留
+
+在 `config.json` 設定選用的頂層 `subscriptionReserve` 區塊。
+
+| 鍵 | 預設 | 作用 |
+| --- | --- | --- |
+| `subscriptionReserve.enabled` | `false` | 對明確標記的 Claude 訂閱請求啟用每週額度引導。 |
+| `subscriptionReserve.soft` | `0.60` | 背景請求可改走其他路由的每週用量門檻。 |
+| `subscriptionReserve.hard` | `0.80` | 降級被記為硬性保留的每週用量門檻。互動式請求在兩個門檻都維持使用訂閱。 |
+| `subscriptionReserve.targets` | `[]` | 依序列出的具體 `provider/model` 路由，使用已設定的供應商 ID。proxy 選第一個解析到該供應商、且受 admission key 範圍允許的路由；沒有合格目標時請求留在訂閱路由。 |
+
+兩個門檻都是大於 0 且至多為 1 的比例；有效的 hard 門檻必須不小於有效的 soft 門檻。無效的政策編輯會在啟動時停用保留，其餘設定仍會載入；`ocx config` 會拒絕無效的政策寫入。標記請求的方式見
+[Claude Code 指南](/zh-tw/guides/claude-code/#每週訂閱保留)。

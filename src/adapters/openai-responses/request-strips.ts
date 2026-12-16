@@ -457,3 +457,33 @@ export function scrubOcxCompactionItems(
     ? { ...body, input, instructions: appendCheckpointContinuationNote(body.instructions) }
     : { ...body, input };
 }
+
+function isReservedWebRunTool(value: unknown): boolean {
+  if (!isPlainObject(value)) return false;
+  if (value.type === "function" && value.name === "web.run") return true;
+  if (value.type === "namespace" && value.name === "web") {
+    return !Array.isArray(value.tools)
+      || value.tools.some(tool => isPlainObject(tool) && tool.type === "function" && tool.name === "run");
+  }
+  return false;
+}
+
+/**
+ * Threads that once ran through the retired codex-chatgpt-web bridge carry `additional_tools`
+ * history items declaring the reserved `web.run` tool (a `web` namespace with a `run` function,
+ * or a flat `web.run` function). That bridge stripped them before native turns; without it,
+ * OpenAI rejects the replay with HTTP 400 "Function 'web.run' is reserved for use by this model".
+ * Native Codex never emits these entries, so remove only them; drop an item left with no tools.
+ */
+export function stripReservedWebRunAdditionalTools(body: unknown): unknown {
+  if (!isPlainObject(body) || !Array.isArray(body.input)) return body;
+  let changed = false;
+  const input = body.input.flatMap(item => {
+    if (!isPlainObject(item) || item.type !== "additional_tools" || !Array.isArray(item.tools)) return [item];
+    if (!item.tools.some(isReservedWebRunTool)) return [item];
+    changed = true;
+    const tools = item.tools.filter(tool => !isReservedWebRunTool(tool));
+    return tools.length === 0 ? [] : [{ ...item, tools }];
+  });
+  return changed ? { ...body, input } : body;
+}

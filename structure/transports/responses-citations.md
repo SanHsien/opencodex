@@ -25,3 +25,14 @@ HTTP 400 before network dispatch and releases host admission without recording a
 `tests/responses/model-custom-tool-capability.test.ts` covers lowering and collision refusal.
 
 The separate [Responses include normalization](responses-wire-shapes.md) follows its own destination policy; it does not change this projection or its destination boundary.
+
+## Reserved `web.run` in replayed `additional_tools`
+
+Threads that ran through the retired codex-chatgpt-web bridge keep `additional_tools` history items
+declaring the model-reserved `web.run` tool (a `web` namespace holding a `run` function, or a flat
+`web.run` function). That bridge removed them before native turns; replayed as-is, OpenAI rejects the
+whole request with HTTP 400 `Function 'web.run' is reserved for use by this model`. Native Codex never
+emits these entries, so `stripReservedWebRunAdditionalTools` in
+`src/adapters/openai-responses/request-strips.ts` removes only them from `input` (dropping an item left
+with no tools) at the head of the passthrough sanitize chain; other tools, other items and the
+top-level `tools` list are unchanged (`tests/adapters/openai/openai-reserved-web-run-additional-tools.test.ts`).

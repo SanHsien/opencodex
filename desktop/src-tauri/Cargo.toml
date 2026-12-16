@@ -1,6 +1,6 @@
 [package]
 name = "opencodex-desktop"
-version = "2.100.15"
+version = "2.100.16"
 description = "OpenCodex desktop shell"
 authors = ["OpenCodex contributors"]
 license = "MIT"

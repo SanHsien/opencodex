@@ -234,9 +234,11 @@ describe("test preload", () => {
     const dir = tempDir("ocx-git-probe-");
     const file = join(dir, "git-probe.test.ts");
     writeFileSync(file, source);
+    // Bun leaves out "(pass)" lines when these say a coding agent runs it; the probes read them.
+    const { CLAUDECODE: _claude, AGENT: _agent, REPL_ID: _repl, AI_AGENT: _ai, ...base } = withoutGit();
     const result = Bun.spawnSync([process.execPath, "test", "--parallel=1", file], {
       cwd: repoRoot(),
-      env: { ...withoutGit(), OCX_TEST_NO_QUEUE: "1", ...env },
+      env: { ...base, OCX_TEST_NO_QUEUE: "1", ...env },
       stdout: "pipe", stderr: "pipe", timeout: 60_000,
     });
     return { exitCode: result.exitCode, output: result.stdout.toString() + result.stderr.toString() };

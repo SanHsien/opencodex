@@ -159,6 +159,7 @@ const CLAUDE_SONNET_55: Cost4 = { input: 2, output: 10, cacheRead: 0.1, cacheWri
 // Haiku 5.5 (2026-10-07): <=100K prompt base tuple; every rate is 5x above 100K.
 const CLAUDE_HAIKU_55: Cost4 = { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 };
 const ANTHROPIC_PRICING = "https://platform.claude.com/docs/en/about-claude/pricing (official; 5m cache-write tier)";
+const CLAUDE_56_SOURCE = `anthropic official Claude Opus 5.6 / Sonnet 5.6, same tuples as 5.5 ${ANTHROPIC_PRICING}`;
 const CLAUDE_OPUS_5_SOURCE = `anthropic official Claude Opus 5 ${ANTHROPIC_PRICING}`;
 const CLAUDE_OPUS_55_SOURCE = `anthropic official Claude Opus 5.5 ${ANTHROPIC_PRICING}; cache hit = 0.05x base input`;
 const CLAUDE_FABLE_52_SOURCE = `anthropic official Claude Fable 5.2 ${ANTHROPIC_PRICING}; cache hit = 0.025x base input`;
@@ -377,7 +378,9 @@ export const EXPECTED_PRICE_OVERLAYS: readonly ExpectedPriceOverlay[] = [
   // Claude Opus 5.5. The anthropic bundle row wins for the bare provider id; these overlays
   // cover account-label namespaces. Cursor publishes the same list rate on its own model page.
   { provider: "anthropic", modelId: "claude-opus-5-5", cost4: CLAUDE_OPUS_55, source: CLAUDE_OPUS_55_SOURCE, verifiedAt: "2026-09-23", status: "verified" },
+  { provider: "anthropic", modelId: "claude-opus-5-6", cost4: CLAUDE_OPUS_55, source: CLAUDE_56_SOURCE, verifiedAt: "2026-12-22", status: "verified" },
   { provider: "anthropic-apikey", modelId: "claude-opus-5-5", cost4: CLAUDE_OPUS_55, source: CLAUDE_OPUS_55_SOURCE, verifiedAt: "2026-09-23", status: "verified" },
+  { provider: "anthropic-apikey", modelId: "claude-opus-5-6", cost4: CLAUDE_OPUS_55, source: CLAUDE_56_SOURCE, verifiedAt: "2026-12-22", status: "verified" },
   // Cursor canonicalizes every Opus 5.5 spelling (thinking/effort/fast suffixes) onto this row.
   { provider: "cursor", modelId: "claude-opus-5-5", cost4: CLAUDE_OPUS_55, source: CURSOR_OPUS_55_PRICING, verifiedAt: "2026-09-23", status: "verified" },
   // Haiku 5.5: official Anthropic and Cursor rates; reseller/preemptive rows remain estimates.
@@ -398,7 +401,9 @@ export const EXPECTED_PRICE_OVERLAYS: readonly ExpectedPriceOverlay[] = [
   // Claude Sonnet 5.5. Same layering as Opus 5.5: the anthropic bundle row wins for the bare id,
   // these cover account-label namespaces, and Cursor publishes the list rate on its model page.
   { provider: "anthropic", modelId: "claude-sonnet-5-5", cost4: CLAUDE_SONNET_55, source: CLAUDE_SONNET_55_SOURCE, verifiedAt: "2026-10-08", status: "verified" },
+  { provider: "anthropic", modelId: "claude-sonnet-5-6", cost4: CLAUDE_SONNET_55, source: CLAUDE_56_SOURCE, verifiedAt: "2026-12-22", status: "verified" },
   { provider: "anthropic-apikey", modelId: "claude-sonnet-5-5", cost4: CLAUDE_SONNET_55, source: CLAUDE_SONNET_55_SOURCE, verifiedAt: "2026-10-08", status: "verified" },
+  { provider: "anthropic-apikey", modelId: "claude-sonnet-5-6", cost4: CLAUDE_SONNET_55, source: CLAUDE_56_SOURCE, verifiedAt: "2026-12-22", status: "verified" },
   { provider: "cursor", modelId: "claude-sonnet-5-5", cost4: CLAUDE_SONNET_55, source: CURSOR_SONNET_55_PRICING, verifiedAt: "2026-10-08", status: "verified" },
   // MiniMax M2.1 highspeed — published PAYG price (verified).
   { provider: "minimax", modelId: "MiniMax-M2.1-highspeed", cost4: MINIMAX_M21_HIGHSPEED, source: MINIMAX_PRICING, verifiedAt: "2026-07-20", status: "verified" },

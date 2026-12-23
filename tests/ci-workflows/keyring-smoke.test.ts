@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { runKeyringSmoke, type KeyringSmokeEntry } from "../../scripts/keyring-smoke";
 import { stageStandaloneKeyringAddon } from "../../scripts/standalone-keyring";
 import {
@@ -271,8 +271,12 @@ describe("packaged keyring native binding", () => {
     writeFileSync(join(wrapper, "index.js"), "module.exports = {};");
     writeFileSync(join(addon, "package.json"), JSON.stringify({ name: asset.packageName, main: asset.filename }));
     writeFileSync(join(addon, asset.filename), "virtual-store-addon");
-    symlinkSync(relative(scope, wrapper), join(scope, "keyring"), "dir");
-    symlinkSync(relative(join(parent, "@napi-rs"), addon), join(parent, asset.packageName), "dir");
+    // A Windows directory symlink needs a privilege; a junction does not, but its target is absolute.
+    const linkDir = (target: string, link: string) => process.platform === "win32"
+      ? symlinkSync(target, link, "junction")
+      : symlinkSync(relative(dirname(link), target), link, "dir");
+    linkDir(wrapper, join(scope, "keyring"));
+    linkDir(addon, join(parent, asset.packageName));
 
     const destination = stageStandaloneKeyringAddon(root, output, "bun-darwin-arm64");
     expect(readFileSync(destination, "utf8")).toBe("virtual-store-addon");

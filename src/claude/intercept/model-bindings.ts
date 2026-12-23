@@ -31,6 +31,8 @@ const NATIVE_ROUTE_PREFIX = "native/";
  * restriction, so any `claude-` id is accepted.
  */
 export const DESKTOP_PICKER_ID_SUGGESTIONS: readonly string[] = [
+  "claude-opus-5-6",
+  "claude-sonnet-5-6",
   "claude-opus-5-5",
   "claude-sonnet-5-5",
   "claude-sonnet-5",

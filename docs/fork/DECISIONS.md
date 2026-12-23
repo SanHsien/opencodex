@@ -1812,3 +1812,11 @@ Windows 驗證：見 REVIEW.md 第 5 批與提交說明；與基底相同的本�
 檔案行數：`docs/fork/DECISIONS.md`、`guides/providers.md` 皆低於 2000 行上限，`src/types/config.ts` 因第 144 筆被壓成 1995 行（先前是 1993）；第 5 批漏跑的 `file-size-ratchet` 已先跑過。
 
 Windows 驗證：見 REVIEW.md 第 6 批與提交說明。本機在負載下有逾時（預設 5 秒）與 `symlink` 的 `EPERM`（未開啟開發人員模式）；第 126 筆相關的 `sync-client-integrations*`／`integrations-*` 失敗項屬這兩類，尚未與基底逐項比對。第 129 筆合併後的 `cli-start-owner-absence`、以及 `usage-telemetry-client` 的 3 個 install identity 項，提交前須重跑確認。
+
+## 2026-12-22：Claude Opus 5.6／Sonnet 5.6（部分採用上游 `39e39c7e54`，#10016）
+
+- **採用**：Anthropic 相容規則（5.6 不能關 thinking、`none` 改送 low effort、不收強制 `tool_choice`、Opus 5.6 預設 progress updates）、內建模型目錄、官方價格、Desktop 選單建議，以及上游的 `anthropic-5-6-contract.test.ts`。
+- **原因**：舊規則會對 Opus 5.6 送強制工具、對 Sonnet 5.6 送 `between_tools`，兩者都回 400。
+- **未採用**：同一提交裡的文件翻譯、其他供應商（Kiro、Devin、Cursor、Venice、Bedrock）目錄與 agy-acp 變更；Claude Code tier 自動填入仍維持 5.5。這些留給例行上游審查。
+- Antigravity 相關目錄不動。
+- **順手修正**：`tests/ci-workflows/keyring-smoke.test.ts` 的 virtual store 測試在 Windows 改建 junction；目錄 symlink 需要額外權限，一般帳號會 EPERM。`test-git-isolation.test.ts` 的子行程清掉 `CLAUDECODE` 等變數，否則從 coding agent 裡執行時 Bun 不印 `(pass)` 行。

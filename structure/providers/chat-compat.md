@@ -530,7 +530,7 @@ receive the flag because tool use is already off, and a request with no tools on
 The flag constrains the model's output, not execution ordering. Sequential tool use is enforced by
 the caller's own loop returning each `tool_result` before issuing the next request; this mapping does not provide that.
 
-Claude Opus 5.5, Fable 5.1 and Sonnet 5.5 are upstream exceptions to the forced-choice mapping: Anthropic
+Claude Opus 5.5 and 5.6, Fable 5.1 and Sonnet 5.5 and 5.6 are upstream exceptions to the forced-choice mapping: Anthropic
 rejects `tool_choice: {type:"any"}` and `{type:"tool",name:...}` for that model, with or without adaptive
 thinking, for all three. The adapter sends `{type:"auto"}` for those choices so the request succeeds,
 but the caller's forced-tool guarantee cannot be preserved; the prompt must provide any required tool-use

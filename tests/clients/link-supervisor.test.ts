@@ -1,7 +1,14 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createLinkSupervisor } from "../../src/link/supervisor";
 import { createSshRunner, type SshChild, type SshRunner } from "../../src/link/ssh-runner";
 import type { LinkStore } from "../../src/link/store";
+
+// A literal "/tmp" resolves to \tmp on the current drive on Windows.
+const pidfileDir = mkdtempSync(join(tmpdir(), "opencodex-link-supervisor-"));
+afterAll(() => rmSync(pidfileDir, { recursive: true, force: true }));
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -335,7 +342,7 @@ test("reconnect queued behind a draining reload uses its updated tunnel port", a
 test("spawns only hub links with the exact reverse forward argv", () => {
   const fake = fakeRunner();
   const store = baseStore(record("hub-initiated", "lnk_0123456789abcdef"));
-  const supervisor = createLinkSupervisor({ readStore: () => store, runner: fake.runner, pidfileDir: "/tmp/opencodex-link-supervisor-test" });
+  const supervisor = createLinkSupervisor({ readStore: () => store, runner: fake.runner, pidfileDir });
   supervisor.start();
   expect(fake.children).toHaveLength(1);
   const argv = fake.children[0]!.child.argv;
@@ -355,7 +362,7 @@ test("reconnects transient network exits only after the injected timer is due", 
   const supervisor = createLinkSupervisor({
     readStore: () => store,
     runner: fake.runner,
-    pidfileDir: "/tmp/opencodex-link-supervisor-test",
+    pidfileDir,
     now: () => current,
     setTimer: callback => { timers.push(callback); return 1 as unknown as ReturnType<typeof setInterval>; },
     clearTimer: () => {},
@@ -384,7 +391,7 @@ test("marks a live tunnel connected after the grace period or authenticated cata
   const supervisor = createLinkSupervisor({
     readStore: () => store,
     runner: fake.runner,
-    pidfileDir: "/tmp/opencodex-link-supervisor-test",
+    pidfileDir,
     now: () => current,
     setTimer: callback => { timers.push(callback); return 1 as unknown as ReturnType<typeof setInterval>; },
     clearTimer: () => {},
@@ -399,7 +406,7 @@ test("marks a live tunnel connected after the grace period or authenticated cata
   const grace = createLinkSupervisor({
     readStore: () => store,
     runner: second.runner,
-    pidfileDir: "/tmp/opencodex-link-supervisor-test",
+    pidfileDir,
     now: () => current,
     setTimer: callback => { timers.push(callback); return 2 as unknown as ReturnType<typeof setInterval>; },
     clearTimer: () => {},
@@ -421,7 +428,7 @@ test("auth failures retry every five minutes, a changed host key never does, and
   const supervisor = createLinkSupervisor({
     readStore: () => store,
     runner: fake.runner,
-    pidfileDir: "/tmp/opencodex-link-supervisor-test",
+    pidfileDir,
     now: () => current,
     setTimer: callback => { timers.push(callback); return 1 as unknown as ReturnType<typeof setInterval>; },
     clearTimer: () => {},
@@ -462,7 +469,7 @@ test("the Home's -R supervisor retries a failed forward every minute (#8470) and
   const supervisor = createLinkSupervisor({
     readStore: () => store,
     runner: fake.runner,
-    pidfileDir: "/tmp/opencodex-link-supervisor-test",
+    pidfileDir,
     now: () => current,
     setTimer: callback => { timers.push(callback); return 1 as unknown as ReturnType<typeof setInterval>; },
     clearTimer: () => {},
@@ -519,7 +526,7 @@ test("the Home's -R supervisor keeps a reconnected tunnel past the outage limit 
   const supervisor = createLinkSupervisor({
     readStore: () => store,
     runner: fake.runner,
-    pidfileDir: "/tmp/opencodex-link-supervisor-test",
+    pidfileDir,
     now: () => current,
     setTimer: callback => { timers.push(callback); return 1 as unknown as ReturnType<typeof setInterval>; },
     clearTimer: () => {},
@@ -558,7 +565,7 @@ test("the Home's -R supervisor fails a long outage at five minutes, then retries
   const supervisor = createLinkSupervisor({
     readStore: () => store,
     runner: fake.runner,
-    pidfileDir: "/tmp/opencodex-link-supervisor-test",
+    pidfileDir,
     now: () => current,
     setTimer: callback => { timers.push(callback); return 1 as unknown as ReturnType<typeof setInterval>; },
     clearTimer: () => {},
@@ -600,7 +607,7 @@ test("the Home's -R supervisor lets a retry started just before the outage limit
   const supervisor = createLinkSupervisor({
     readStore: () => store,
     runner: fake.runner,
-    pidfileDir: "/tmp/opencodex-link-supervisor-test",
+    pidfileDir,
     now: () => current,
     setTimer: callback => { timers.push(callback); return 1 as unknown as ReturnType<typeof setInterval>; },
     clearTimer: () => {},
@@ -637,7 +644,7 @@ test("the Home's -R supervisor promotes a retry whose grace ends at the outage l
   const supervisor = createLinkSupervisor({
     readStore: () => store,
     runner: fake.runner,
-    pidfileDir: "/tmp/opencodex-link-supervisor-test",
+    pidfileDir,
     now: () => current,
     setTimer: callback => { timers.push(callback); return 1 as unknown as ReturnType<typeof setInterval>; },
     clearTimer: () => {},
@@ -678,7 +685,7 @@ test("a host-key exit still draining stderr at the outage limit stays terminal",
   const supervisor = createLinkSupervisor({
     readStore: () => store,
     runner: fake.runner,
-    pidfileDir: "/tmp/opencodex-link-supervisor-test",
+    pidfileDir,
     now: () => current,
     setTimer: callback => { timers.push(callback); return 1 as unknown as ReturnType<typeof setInterval>; },
     clearTimer: () => {},
@@ -722,7 +729,7 @@ test("reconnect restarts a Home tunnel at once, from a failed state or over a li
   const supervisor = createLinkSupervisor({
     readStore: () => store,
     runner: fake.runner,
-    pidfileDir: "/tmp/opencodex-link-supervisor-test",
+    pidfileDir,
     now: () => current,
     setTimer: callback => { timers.push(callback); return 1 as unknown as ReturnType<typeof setInterval>; },
     clearTimer: () => {},
@@ -760,7 +767,7 @@ test("an old exit still draining after a reconnect never rewrites the new child'
   const supervisor = createLinkSupervisor({
     readStore: () => store,
     runner: fake.runner,
-    pidfileDir: "/tmp/opencodex-link-supervisor-test",
+    pidfileDir,
     now: () => current,
     setTimer: callback => { timers.push(callback); return 1 as unknown as ReturnType<typeof setInterval>; },
     clearTimer: () => {},
@@ -801,7 +808,7 @@ test("overlapping reconnects for one link restart it once and keep the new child
   const supervisor = createLinkSupervisor({
     readStore: () => store,
     runner: fake.runner,
-    pidfileDir: "/tmp/opencodex-link-supervisor-test",
+    pidfileDir,
     now: () => current,
     setTimer: callback => { timers.push(callback); return 1 as unknown as ReturnType<typeof setInterval>; },
     clearTimer: () => {},
@@ -832,7 +839,7 @@ test("a reload neither skips the reconnect backoff nor a failed link's retry del
   const supervisor = createLinkSupervisor({
     readStore: () => store,
     runner: fake.runner,
-    pidfileDir: "/tmp/opencodex-link-supervisor-test",
+    pidfileDir,
     now: () => current,
     setTimer: callback => { timers.push(callback); return 1 as unknown as ReturnType<typeof setInterval>; },
     clearTimer: () => {},
@@ -879,7 +886,7 @@ test("the Home's -R supervisor keeps the retry cadence when ssh cannot be starte
   const supervisor = createLinkSupervisor({
     readStore: () => store,
     runner,
-    pidfileDir: "/tmp/opencodex-link-supervisor-test",
+    pidfileDir,
     now: () => current,
     setTimer: callback => { timers.push(callback); return 1 as unknown as ReturnType<typeof setInterval>; },
     clearTimer: () => {},
@@ -914,7 +921,7 @@ test("an exit whose stderr cannot be read still reaches the reducer", async () =
   const supervisor = createLinkSupervisor({
     readStore: () => store,
     runner: fake.runner,
-    pidfileDir: "/tmp/opencodex-link-supervisor-test",
+    pidfileDir,
     now: () => current,
     setTimer: callback => { timers.push(callback); return 1 as unknown as ReturnType<typeof setInterval>; },
     clearTimer: () => {},
@@ -941,7 +948,7 @@ test("reaps a pidfile only after an exact Linux argv match", () => {
   const supervisor = createLinkSupervisor({
     readStore: () => store,
     runner: fake.runner,
-    pidfileDir: "/tmp/opencodex-link-supervisor-test",
+    pidfileDir,
     readPidfile: () => pidfile,
     readProcessArgv: () => ["ssh", "-N"],
     killProcess: () => { killed += 1; },
@@ -956,7 +963,7 @@ test("reaps a pidfile only after an exact Linux argv match", () => {
 test("reload spawns a newly added hub link with the reverse forward argv", async () => {
   const fake = fakeRunner();
   let store = baseStore();
-  const supervisor = createLinkSupervisor({ readStore: () => store, runner: fake.runner, pidfileDir: "/tmp/opencodex-link-supervisor-test" });
+  const supervisor = createLinkSupervisor({ readStore: () => store, runner: fake.runner, pidfileDir });
   supervisor.start();
   store = baseStore(record("hub-initiated", "lnk_0123456789abcdef"));
   await supervisor.reload();
@@ -970,7 +977,7 @@ test("reload spawns a newly added hub link with the reverse forward argv", async
 test("reload stops a child whose link record was removed", async () => {
   const fake = fakeRunner();
   let store = baseStore(record("hub-initiated", "lnk_0123456789abcdef"));
-  const supervisor = createLinkSupervisor({ readStore: () => store, runner: fake.runner, pidfileDir: "/tmp/opencodex-link-supervisor-test" });
+  const supervisor = createLinkSupervisor({ readStore: () => store, runner: fake.runner, pidfileDir });
   supervisor.start();
   store = baseStore();
   await supervisor.reload();
@@ -982,7 +989,7 @@ test("reload stops a child whose link record was removed", async () => {
 test("reload kills the old child and respawns when a link tunnel port changes", async () => {
   const fake = fakeRunner();
   let store = baseStore(record("hub-initiated", "lnk_0123456789abcdef"));
-  const supervisor = createLinkSupervisor({ readStore: () => store, runner: fake.runner, pidfileDir: "/tmp/opencodex-link-supervisor-test" });
+  const supervisor = createLinkSupervisor({ readStore: () => store, runner: fake.runner, pidfileDir });
   supervisor.start();
   const oldChild = fake.children[0]!.child;
   store = baseStore({ ...record("hub-initiated", "lnk_0123456789abcdef"), tunnelPort: 19003 });
@@ -997,7 +1004,7 @@ test("reload kills the old child and respawns when a link tunnel port changes", 
 test("reload after stop is a no-op", async () => {
   const fake = fakeRunner();
   let store = baseStore();
-  const supervisor = createLinkSupervisor({ readStore: () => store, runner: fake.runner, pidfileDir: "/tmp/opencodex-link-supervisor-test" });
+  const supervisor = createLinkSupervisor({ readStore: () => store, runner: fake.runner, pidfileDir });
   supervisor.start();
   await supervisor.stop();
   store = baseStore(record("hub-initiated", "lnk_0123456789abcdef"));
@@ -1008,7 +1015,7 @@ test("reload after stop is a no-op", async () => {
 test("concurrent reload calls spawn a newly added link once", async () => {
   const fake = fakeRunner();
   let store = baseStore();
-  const supervisor = createLinkSupervisor({ readStore: () => store, runner: fake.runner, pidfileDir: "/tmp/opencodex-link-supervisor-test" });
+  const supervisor = createLinkSupervisor({ readStore: () => store, runner: fake.runner, pidfileDir });
   supervisor.start();
   store = baseStore(record("hub-initiated", "lnk_0123456789abcdef"));
   await Promise.all([supervisor.reload(), supervisor.reload()]);
@@ -1022,7 +1029,7 @@ test("a reload requested during a reload runs once after the current reload", as
   const first = record("hub-initiated", "lnk_0123456789abcdef");
   const second = record("hub-initiated", "lnk_fedcba9876543210");
   let store = baseStore(first);
-  const supervisor = createLinkSupervisor({ readStore: () => store, runner: fake.runner, pidfileDir: "/tmp/opencodex-link-supervisor-test" });
+  const supervisor = createLinkSupervisor({ readStore: () => store, runner: fake.runner, pidfileDir });
   supervisor.start();
   store = baseStore(second);
   const firstReload = supervisor.reload();
@@ -1043,7 +1050,7 @@ test("reconciles unowned link keys at supervisor start without logging secrets",
   const supervisor = createLinkSupervisor({
     readStore: () => store,
     runner: fake.runner,
-    pidfileDir: "/tmp/opencodex-link-supervisor-test",
+    pidfileDir,
     apiKeys: () => [
       { id: "orphan-key", name: "link:old" },
       { id: "kept-key", name: "link:home" },

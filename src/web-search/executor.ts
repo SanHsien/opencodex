@@ -173,7 +173,8 @@ export async function runWebSearch(
       const t = await res.text().catch(() => "");
       detachBodyGuard();
       console.warn(`[web-search] sidecar HTTP ${res.status} for query "${query.slice(0, 80)}" (${Date.now() - t0}ms)`);
-      return { text: "", sources: [], error: `sidecar HTTP ${res.status}: ${redactSecretString(t.slice(0, 200))}` };
+      // Redact before truncating: a token cut at the limit can be too short to be recognized.
+      return { text: "", sources: [], error: `sidecar HTTP ${res.status}: ${redactSecretString(t).slice(0, 200)}` };
     }
     try {
       const parsed = await parseSidecarSSE(res);

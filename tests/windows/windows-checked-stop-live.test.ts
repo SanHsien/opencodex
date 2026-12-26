@@ -107,7 +107,7 @@ describe("capped command answers", () => {
   });
 
   test.each([
-    ["執行中", "running"], ["已停用", "not-running"], ["已排入佇列", "not-running"],
+    ["執行中", "running"], ["已停用", "not-running"], ["已排入佇列", "running"], ["queued", "running"], ["已排队", "running"],
     ["就绪", "not-running"], ["正在运行", "running"],
     ["準備完了", "not-running"], ["実行中", "running"],
   ])("localized schtasks status %s maps to %s without invoking PowerShell", async (status, expected) => {
@@ -146,7 +146,7 @@ describe("capped command answers", () => {
     expect(parseTaskCsvState('"\\opencodex-proxy","N/A","正在运行"')).toBe("running");
     expect(parseTaskCsvState('"\\opencodex-proxy","2026/11/17 9:00:00","就绪"')).toBe("not-running");
     expect(parseTaskCsvState('"\\opencodex-proxy","N/A","已禁用"')).toBe("not-running");
-    expect(parseTaskCsvState('"\\opencodex-proxy","N/A","已排队"')).toBe("not-running");
+    expect(parseTaskCsvState('"\\opencodex-proxy","N/A","已排队"')).toBe("running");
     // ko-KR, observed on two machines: Running, Ready.
     expect(parseTaskCsvState('"\\opencodex-proxy","N/A","실행 중"')).toBe("running");
     expect(parseTaskCsvState('"\\opencodex-proxy","N/A","준비"')).toBe("not-running");

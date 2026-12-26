@@ -112,7 +112,8 @@ export async function postLocalChatCompletion(request: LocalChatCompletionReques
         }
       }
       if (!res.ok) {
-        return { text: "", error: `${label} HTTP ${res.status}: ${redactSecretString(raw.slice(0, 200))}` };
+        // Redact before truncating: a token cut at the limit can be too short to be recognized.
+        return { text: "", error: `${label} HTTP ${res.status}: ${redactSecretString(raw).slice(0, 200)}` };
       }
       let payload: unknown;
       try { payload = JSON.parse(raw); } catch {

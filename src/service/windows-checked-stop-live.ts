@@ -129,8 +129,9 @@ export function classifyTaskEnd(result: WindowsStopCommandResult): WindowsTaskEn
  * System32\zh-CN\schtasks.exe.mui, ko-KR from two machines. Any other word stays unknown and
  * falls back to Get-ScheduledTask's locale-independent State enum.
  */
-const TASK_CSV_RUNNING = new Set(["running", "執行中", "正在运行", "実行中", "\uc2e4\ud589 \uc911"]);
-const TASK_CSV_NOT_RUNNING = new Set(["ready", "disabled", "queued", "就緒", "已停用", "已排入佇列", "就绪", "已禁用", "已排队", "準備完了", "\uc900\ube44"]);
+// A queued instance can launch after the stop. Only ready and disabled prove inactivity.
+const TASK_CSV_RUNNING = new Set(["running", "queued", "已排入佇列", "已排队", "執行中", "正在运行", "実行中", "\uc2e4\ud589 \uc911"]);
+const TASK_CSV_NOT_RUNNING = new Set(["ready", "disabled", "就緒", "已停用", "就绪", "已禁用", "準備完了", "\uc900\ube44"]);
 
 export function parseTaskCsvState(csv: string): "running" | "not-running" | "unknown" {
   for (const line of csv.split(/\r?\n/)) {
@@ -324,8 +325,8 @@ export function windowsCheckedStopLiveDeps(options: WindowsCheckedStopLiveOption
       const ps = await run("powershell", ["-NoProfile", "-NoLogo", "-NonInteractive", "-Command",
         "[Console]::OutputEncoding = [Text.Encoding]::UTF8; (Get-ScheduledTask -TaskName '" + TASK + "' -TaskPath '\\' -ErrorAction Stop).State"], left);
       const state = ps.stdout.trim();
-      if (/^running$/i.test(state)) return "running";
-      if (/^(ready|disabled|queued)$/i.test(state)) return "not-running";
+      if (/^(running|queued)$/i.test(state)) return "running";
+      if (/^(ready|disabled)$/i.test(state)) return "not-running";
       return "unknown";
     },
     async winswStop(timeoutMs) {

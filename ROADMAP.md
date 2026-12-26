@@ -5,7 +5,7 @@
 
 ## 現況
 
-2026-12 全量上游審查：第 1–6 批（第 1–150 筆）已判定並整合，6 批都在 `main`。下一批從第 151 筆續審，延後條件見[決策清冊](docs/fork/DECISIONS.md#2026-12-full-upstream-review-batch-6)。
+2026-12 全量上游審查：第 1–6 批（第 1–150 筆）已判定並整合，6 批都在 `main`。2026-12-27 起不再逐批審，只挑安全、Windows 與資料遺失類修正，第 151 筆以後沒有審過；延後條件見[決策清冊](docs/fork/DECISIONS.md#2026-12-full-upstream-review-batch-6)。
 
 2026-12-26 起 CI 只在 Windows 跑；`main` 的 Windows 全量 14 片與 `ci` 在 run 51898713107（`b6245c5b9`）全綠，open 告警 0。
 

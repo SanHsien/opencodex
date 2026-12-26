@@ -118,7 +118,8 @@ export async function describeImage(
         recordOutcome?.(res.status);
         const t = await res.text().catch(() => "");
         console.warn(`[vision] sidecar HTTP ${res.status} (${Date.now() - t0}ms)`);
-        return { text: "", error: `vision sidecar HTTP ${res.status}: ${redactSecretString(t.slice(0, 200))}` };
+        // Redact before truncating: a token cut at the limit can be too short to be recognized.
+        return { text: "", error: `vision sidecar HTTP ${res.status}: ${redactSecretString(t).slice(0, 200)}` };
       }
       const parsed = await parseSidecarSSE(res);
       if (linkedSignal.signal.aborted) throw linkedSignal.signal.reason;

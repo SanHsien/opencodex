@@ -71,8 +71,9 @@ helper's refusal is not a prohibition on stopping bound wrappers earlier in unin
 ## Part A and Part B
 
 `parseTaskCsvState` in `src/service/windows-checked-stop-live.ts` matches known English,
-Traditional Chinese, Simplified Chinese and Japanese status labels exactly. Ready, Disabled
-and Queued map to not-running; Running maps to running. Unsupported or unavailable labels
+Traditional Chinese, Simplified Chinese and Japanese status labels exactly. Ready and
+Disabled map to not-running; Running and Queued map to running, because a queued instance can
+launch after the stop. Unsupported or unavailable labels
 still use the PowerShell enum fallback within the original shared budget and remain unknown
 when that read fails; localization never supplies proof that an unknown task has stopped.
 

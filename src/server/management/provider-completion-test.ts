@@ -104,7 +104,7 @@ function derive(config: OcxConfig, name: string, row: OcxProviderConfig, model: 
 }
 function maskedModel(raw: string, secrets: Array<string | undefined>): string {
   if (secrets.some(secret => typeof secret === "string" && secret.length > 0 && raw.includes(secret))) return "[redacted]";
-  return redactSecretString(raw.replace(/[\x00-\x1f\x7f-\x9f]/g, "").slice(0, 256));
+  return redactSecretString(raw.replace(/[\x00-\x1f\x7f-\x9f]/g, "")).slice(0, 256);
 }
 function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {

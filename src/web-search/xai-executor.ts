@@ -122,7 +122,7 @@ export async function runXaiWebSearch(
         });
         const detail = bounded.oversized
           ? "response body exceeded byte bound"
-          : redactSecretString(new TextDecoder().decode(bounded.bytes).slice(0, 200));
+          : redactSecretString(new TextDecoder().decode(bounded.bytes)).slice(0, 200);
         const entitlement = res.status === 401 || res.status === 403 ? " (Grok OAuth entitlement — re-run ocx login xai?)" : "";
         return { text: "", sources: [], error: `xai sidecar HTTP ${res.status}${entitlement}: ${detail}` };
       } finally {
@@ -210,7 +210,7 @@ export async function parseXaiResponsesSSE(response: Response): Promise<SidecarO
             const message = isRec(payload.response) && isRec(payload.response.error) && typeof payload.response.error.message === "string"
               ? payload.response.error.message
               : typeof payload.message === "string" ? payload.message : "upstream reported failure";
-            error = redactSecretString(String(message).slice(0, 200));
+            error = redactSecretString(String(message)).slice(0, 200);
             break;
           }
           default: break;

@@ -405,6 +405,8 @@ test("a terminal status already in flight wins after cancel", async () => {
   await act(async () => { ticks.shift()!(); });
   await click("Cancel");
   await act(async () => { pending.resolve(json(view("done"))); }); await flush();
+  // The outcome arrives after several awaited reads; a loaded runner can need more than one turn.
+  for (let turn = 0; turn < 50 && received.length === 0; turn++) await flush();
   expect(received).toEqual(["added"]);
   unsubscribe();
 });

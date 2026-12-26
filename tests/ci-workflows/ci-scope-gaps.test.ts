@@ -43,10 +43,8 @@ describe("an edit to the setup action alone", () => {
     expect(selected.map(([name]) => name)).toEqual(["setup-action"]);
     const [, job] = selected[0]!;
     expect(scriptOf(job)).toContain("bun --version");
-    // Pull requests run the ubuntu leg only; windows runs after merge (this fork keeps no macOS leg).
-    expect(job.strategy?.matrix?.os).toBe(
-      "${{ fromJSON(github.event_name == 'pull_request' && '[\"ubuntu-latest\"]' || '[\"ubuntu-latest\",\"windows-latest\"]') }}",
-    );
+    // This fork only verifies Windows.
+    expect(job.strategy?.matrix?.os).toEqual(["windows-latest"]);
   });
 
   test("checks resolved and installed versions for both roles", () => {
@@ -68,7 +66,7 @@ describe("an edit to the setup action alone", () => {
 // Keep runtime and test-runner role selection distinct even when package.json pins both to 1.4.4.
 // Check the active setup at each test command, so a later role switch cannot evade the guard.
 const runsBunTests = (step: Step): boolean =>
-  /\bbun\s+test\b|\bbun\s+run\s+test(?::changed)?(?:\s|$)|\bbun\s+(?:run\s+)?scripts\/test\.ts\b|scripts\/ci\/run-(?:bun|changed)-tests?(?:-batches)?\.sh/.test(
+  /\bbun\s+test\b|\bbun\s+run\s+test(?::changed)?(?:\s|$)|\bbun\s+(?:run\s+)?scripts\/test\.ts\b|scripts\/ci\/run-(?:bun|changed)-tests?(?:-batches)?\.sh|tools\/dev_check\.ps1/.test(
     (step.run ?? "").split("\n").filter(line => !line.trimStart().startsWith("#")).join("\n"),
   );
 const workflowJobs = new Map(readdirSync(repoPath(".github", "workflows"))
@@ -216,14 +214,14 @@ describe("an edit to the remote-workspace helper alone", () => {
 });
 
 describe("an edit to ocx-child or its conformance fixture alone", () => {
-  test("selects the remote-helper job, whose Linux-only step formats, lints and tests the crate", () => {
+  test("selects the remote-helper job, whose step formats, lints and tests the crate", () => {
     for (const path of ["native/ocx-child/src/cli.rs", "tests/fixtures/link/ocx-child-conformance.json"]) {
       expect(`${path}:${filtersMatching(path).includes("remote_helper")}`).toBe(`${path}:true`);
     }
     // The crate alone starts no full suite (the fixture, under tests/, already selects it, as on dev).
     expect(matches(filters.ci, "native/ocx-child/src/cli.rs")).toBe(false);
     const step = (jobs["remote-helper"]?.steps ?? []).find(s => (s.run ?? "").includes("native/ocx-child/Cargo.toml"));
-    expect(step?.if).toBe("runner.os == 'Linux'");
+    expect(step?.if).toBeUndefined();
     expect(step?.run).toContain("cargo fmt --manifest-path native/ocx-child/Cargo.toml --check");
     expect(step?.run).toContain("cargo clippy --locked --manifest-path native/ocx-child/Cargo.toml --all-targets -- -D warnings");
     expect(step?.run).toContain("cargo test --locked --manifest-path native/ocx-child/Cargo.toml");

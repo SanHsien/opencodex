@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [windows-latest]
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,12 +52,5 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Canonical fork gate
-        if: runner.os == 'Windows'
         shell: pwsh
         run: pwsh -NoProfile -File tools/dev_check.ps1
-
-      - name: Canonical fork gate
-        if: runner.os != 'Windows'
-        run: |
-          bun test tests/ci-workflows/fork-hygiene.test.ts
-          bun tools/check-links.ts

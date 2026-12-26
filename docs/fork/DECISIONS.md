@@ -1820,3 +1820,9 @@ Windows 驗證：見 REVIEW.md 第 6 批與提交說明。本機在負載下有�
 - **未採用**：同一提交裡的文件翻譯、其他供應商（Kiro、Devin、Cursor、Venice、Bedrock）目錄與 agy-acp 變更；Claude Code tier 自動填入仍維持 5.5。這些留給例行上游審查。
 - Antigravity 相關目錄不動。
 - **順手修正**：`tests/ci-workflows/keyring-smoke.test.ts` 的 virtual store 測試在 Windows 改建 junction；目錄 symlink 需要額外權限，一般帳號會 EPERM。`test-git-isolation.test.ts` 的子行程清掉 `CLAUDECODE` 等變數，否則從 coding agent 裡執行時 Bun 不印 `(pass)` 行。
+
+## 2026-12-26：CI 只在 Windows 跑
+
+維護者只使用 Windows（2026-12-22 決定不維護 macOS 與 Linux）。`gates`（型別、GUI 測試、建置）、`test changed`、setup action、remote helper、catalog 契約、fork gate 都改在 Windows 跑；`test …` 舊必要檢查名稱早已不存在，改以 `gates`、`ci` 為必要檢查。`release.yml` 只能手動啟動且限上游 `dev`，不動。
+
+**重審條件**：要在 Linux 或 macOS 上實際使用時。

@@ -8,7 +8,7 @@ import { repoPath } from "../helpers/repo-root";
 const script = repoPath("scripts", "ci", "bun-install-frozen.sh");
 // Fork: ci.yml is Windows-only for the test shards, so upstream's `test`, `storage-policy` and `api-usage`
 // Ubuntu jobs do not exist here. The two Ubuntu jobs that still install the GUI are pinned.
-const UBUNTU_INSTALL_JOBS = ["test-changed", "gates"];
+const GUI_INSTALL_JOBS = ["test-changed", "gates"];
 
 /** Map each job id in ci.yml to its runs-on value and the run lines it contains. */
 function ciJobs(): Map<string, { runsOn: string | null; text: string }> {
@@ -26,12 +26,13 @@ function ciJobs(): Map<string, { runsOn: string | null; text: string }> {
 }
 
 describe("CI frozen installs are bounded", () => {
-  test("every Ubuntu job that installs the GUI goes through the bounded install script", () => {
+  test("gate jobs install on Windows, and no Ubuntu job installs the GUI unbounded", () => {
     const jobs = ciJobs();
-    for (const name of UBUNTU_INSTALL_JOBS) {
+    for (const name of GUI_INSTALL_JOBS) {
       const job = jobs.get(name);
-      expect(job?.runsOn, name).toBe("ubuntu-latest");
-      expect(job!.text, name).toContain("bash scripts/ci/bun-install-frozen.sh . gui");
+      expect(job?.runsOn, name).toBe("windows-latest");
+      expect(job!.text, name).toContain("timeout-minutes:");
+      expect(job!.text.match(/bun install --frozen-lockfile/g), name).toHaveLength(2);
     }
     for (const [name, job] of jobs) {
       if (job.runsOn !== "ubuntu-latest") continue;

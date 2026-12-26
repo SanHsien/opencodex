@@ -31,7 +31,7 @@ jobs:
       - name: Setup project Bun
         uses: ./.github/actions/setup-project-bun
         with:
-          role: test-runner
+          role: runtime
 
       - name: Audit every lockfile
         shell: pwsh

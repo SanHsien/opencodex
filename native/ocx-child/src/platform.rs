@@ -313,6 +313,8 @@ unsafe extern "system" {
     ) -> *mut std::ffi::c_void;
     fn WaitForSingleObject(handle: *mut std::ffi::c_void, milliseconds: u32) -> u32;
     fn CloseHandle(object: *mut std::ffi::c_void) -> i32;
+    fn GetStdHandle(which: u32) -> *mut std::ffi::c_void;
+    fn SetHandleInformation(handle: *mut std::ffi::c_void, mask: u32, flags: u32) -> i32;
     fn CancelIoEx(handle: *mut std::ffi::c_void, overlapped: *mut Overlapped) -> i32;
 }
 
@@ -1240,6 +1242,21 @@ impl Drop for FileLock {
     }
 }
 
+/// Windows hands a spawned process every inheritable handle, not only the ones named for it. The
+/// detached daemon would keep our caller's stdout and stderr pipes open, and a caller reading them
+/// to the end would wait for as long as the daemon runs.
+#[cfg(windows)]
+fn keep_std_handles_private() {
+    const HANDLE_FLAG_INHERIT: u32 = 1;
+    // STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE
+    for which in [-10i32, -11, -12] {
+        // SAFETY: clears a flag on a handle this process owns; an absent handle only makes it fail.
+        unsafe {
+            SetHandleInformation(GetStdHandle(which as u32), HANDLE_FLAG_INHERIT, 0);
+        }
+    }
+}
+
 /// Spawn `serve --foreground --lifecycle-start` and write `start_line` to its stdin, which
 /// stays open: the caller later writes the commit line or drops it to make the child exit.
 pub fn spawn_detached_serve(
@@ -1279,6 +1296,7 @@ pub fn spawn_detached_serve(
         const DETACHED_PROCESS: u32 = 0x0000_0008;
         const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
         const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x0100_0000;
+        keep_std_handles_private();
         cmd.creation_flags(CREATE_BREAKAWAY_FROM_JOB | DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP);
     }
 

@@ -789,8 +789,10 @@ fn run_parity_loop(shared: Arc<SharedServerState>) {
         {
             let (lock, cv) = &shared.stop_cv;
             let guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+            // Stop may have been signalled while a report was in flight; that notification is gone,
+            // so waiting first would sleep a whole backoff and outlast detach's wait for this process.
             let (guard, _) = cv
-                .wait_timeout(guard, Duration::from_millis(wait_ms))
+                .wait_timeout_while(guard, Duration::from_millis(wait_ms), |stopped| !*stopped)
                 .unwrap_or_else(|e| e.into_inner());
             if *guard || shared.stop_flag.load(Ordering::SeqCst) {
                 return;

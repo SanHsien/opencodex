@@ -1826,3 +1826,9 @@ Windows 驗證：見 REVIEW.md 第 6 批與提交說明。本機在負載下有�
 維護者只使用 Windows（2026-12-22 決定不維護 macOS 與 Linux）。`gates`（型別、GUI 測試、建置）、`test changed`、setup action、remote helper、catalog 契約、fork gate 都改在 Windows 跑；`test …` 舊必要檢查名稱早已不存在，改以 `gates`、`ci` 為必要檢查。`release.yml` 只能手動啟動且限上游 `dev`，不動。
 
 **重審條件**：要在 Linux 或 macOS 上實際使用時。
+
+## 2026-12-26：CI 只在 Windows 跑
+
+維護者只使用 Windows（2026-12-22 決定不維護 macOS 與 Linux）。`ocx-child` 首次在 Windows 測試，發現真錯：Windows 的 `shutdown` 不會叫醒正在等資料的執行緒，連線一方離開後收不了尾。新增 `platform::cut_connection`，關閉後再用 `CancelIoEx` 取消等待中的讀寫。
+
+**重審條件**：要在 Linux 或 macOS 上實際使用時。

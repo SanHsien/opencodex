@@ -1,5 +1,5 @@
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{Shutdown, SocketAddr, TcpListener, TcpStream};
+use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
@@ -138,7 +138,7 @@ impl CancelSlot {
         let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         guard.0 = true;
         if let Some(stream) = guard.1.take() {
-            let _ = stream.shutdown(Shutdown::Both);
+            let _ = crate::platform::cut_connection(&stream);
         }
     }
 }

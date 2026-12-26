@@ -1,4 +1,6 @@
 #![deny(unsafe_op_in_unsafe_fn)]
+// Some helpers here only serve the Unix-only tests.
+#![cfg_attr(not(unix), allow(dead_code, unused_imports))]
 
 mod common;
 use common::*;

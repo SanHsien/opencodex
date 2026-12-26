@@ -18,7 +18,7 @@
 
 use std::collections::HashMap;
 use std::io::{BufReader, Cursor, Read, Write};
-use std::net::{Shutdown, TcpStream};
+use std::net::TcpStream;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
 use std::thread;
@@ -558,8 +558,8 @@ impl SocketShared {
     /// Shut both connections down (the reaper's action); ends every blocked read or write.
     fn cut(&self) {
         self.closing.store(true, Ordering::SeqCst);
-        let _ = self.codex.shutdown(Shutdown::Both);
-        let _ = self.home.shutdown(Shutdown::Both);
+        let _ = crate::platform::cut_connection(&self.codex);
+        let _ = crate::platform::cut_connection(&self.home);
     }
 }
 
@@ -704,7 +704,7 @@ fn terminate(shared: &Arc<SocketShared>, codex: CloseAction, home: CloseAction) 
                 } else {
                     &shared.home
                 };
-                let _ = stream.shutdown(Shutdown::Both);
+                let _ = crate::platform::cut_connection(stream);
             }
         }
     }
@@ -942,7 +942,7 @@ fn open(
         let (m, _) = registry();
         let mut r = lock(m);
         if r.stopping {
-            let _ = home.shutdown(Shutdown::Both);
+            let _ = crate::platform::cut_connection(&home);
             return Err(Fallback::Stopping);
         }
         r.setting_up -= 1;
@@ -1228,6 +1228,7 @@ pub fn stop_all() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::net::Shutdown;
 
     #[test]
     fn sha1_and_accept_follow_rfc_6455() {
@@ -2013,6 +2014,9 @@ mod tests {
         let s = session(home_port, test_limits(), "", &[]);
         let _home = homes.recv().unwrap();
         let shared = only_socket();
+        // Windows takes one send of any size into its buffer; only the next one blocks.
+        #[cfg(windows)]
+        write_frame(&shared, Leg::Codex, 1, vec![b'p'; MIB], Kind::Data).unwrap();
         let (locked_tx, locked) = mpsc::channel();
         *lock(&DATA_LOCKED) = Some(locked_tx);
         let writer = {
@@ -2559,6 +2563,9 @@ mod tests {
         assert_eq!(s.status, 101);
         let _home = homes.recv().unwrap();
         let shared = only_socket();
+        // Windows takes one send of any size into its buffer; only the next one blocks.
+        #[cfg(windows)]
+        write_frame(&shared, Leg::Codex, 1, vec![b'p'; MIB], Kind::Data).unwrap();
         let (locked_tx, locked) = mpsc::channel();
         *lock(&DATA_LOCKED) = Some(locked_tx);
         // Codex never reads; a large message holds Codex's write lock, so the stop's 1001 cannot be written.

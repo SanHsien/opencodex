@@ -257,6 +257,27 @@ unsafe extern "C" {
     fn kill(pid: i32, sig: i32) -> i32;
 }
 
+/// Shut a connection down in both directions and end reads and writes other threads are blocked in.
+///
+/// `shutdown` alone does that on Unix. On Windows a read that is already waiting stays blocked until
+/// the peer sends or closes, so it is cancelled explicitly; a later read sees the shutdown.
+pub fn cut_connection(stream: &std::net::TcpStream) -> std::io::Result<()> {
+    let result = stream.shutdown(std::net::Shutdown::Both);
+    #[cfg(windows)]
+    {
+        use std::os::windows::io::AsRawSocket;
+        // SAFETY: the socket is open for as long as `stream` is borrowed; a null OVERLAPPED cancels
+        // every pending operation on it, and "nothing was pending" is not an error here.
+        unsafe {
+            CancelIoEx(
+                stream.as_raw_socket() as *mut std::ffi::c_void,
+                std::ptr::null_mut(),
+            );
+        }
+    }
+    result
+}
+
 #[cfg(windows)]
 #[repr(C)]
 struct Overlapped {
@@ -292,6 +313,7 @@ unsafe extern "system" {
     ) -> *mut std::ffi::c_void;
     fn WaitForSingleObject(handle: *mut std::ffi::c_void, milliseconds: u32) -> u32;
     fn CloseHandle(object: *mut std::ffi::c_void) -> i32;
+    fn CancelIoEx(handle: *mut std::ffi::c_void, overlapped: *mut Overlapped) -> i32;
 }
 
 #[cfg(windows)]
@@ -601,9 +623,10 @@ mod windows_private_acl {
         Ok(sid)
     }
 
-    fn private_acl(
-        directory: bool,
-    ) -> Result<(Vec<usize>, [u32; 17], [u32; 17], Vec<u32>), String> {
+    /// The user, SYSTEM and Administrators SIDs, then the ACL that points at them.
+    type PrivateAcl = (Vec<usize>, [u32; 17], [u32; 17], Vec<u32>);
+
+    fn private_acl(directory: bool) -> Result<PrivateAcl, String> {
         let user = current_user_sid()?;
         let mut system = well_known_sid(22)?;
         let mut admins = well_known_sid(26)?;

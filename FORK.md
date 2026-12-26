@@ -23,6 +23,7 @@
 | `docs/fork/` | Windows 開發、上游審查、決策 |
 | `tools/dev_check.ps1` | Windows 本機一鍵 fork gate |
 | `.github/workflows/fork-maintenance.yml` | fork 文件與連結檢查 |
+| `.github/workflows/bun-audit.yml` | 每週查三份 `bun.lock` 的已知漏洞 |
 | 上游遙測（`src/telemetry/`、`services/telemetry-collector/`） | 程式碼整份採用，但 fork 建置**預設不詢問、不送出**：`src/telemetry/fork-policy.ts` 的 `forkTelemetryBlocked()` 預設為 `true`，只有 `NODE_ENV=test` 加專用環境變數的測試才放行；MSI 不連結 `telemetry-choice.wxs`。`tests/usage/usage-telemetry-fork-policy.test.ts` 釘住預設（`docs/fork/DECISIONS.md` D1） |
 | `.github/workflows/upstream-check.yml` | 每週從上游 stable tag、未合併關閉的 PR 與 platform issue 列出選擇性審查項目。待審時發出警告，資料抓取或列舉失敗仍使 workflow 失敗。基準見 `tools/upstream_baseline.json` |
 | 上游 `release.yml` / `deploy-docs.yml` / issue·PR 治理 workflow | 加上只在官方 `lidge-jun/opencodex` 執行的 guard |

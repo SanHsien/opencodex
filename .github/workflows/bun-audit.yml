@@ -1,0 +1,45 @@
+name: Bun audit
+
+# GitHub does not raise Dependabot alerts for bun.lock, so advisories have to be asked for.
+
+on:
+  push:
+    branches: [main]
+    paths: ["**/bun.lock", ".github/workflows/bun-audit.yml"]
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bun-audit
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Bun audit
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup project Bun
+        uses: ./.github/actions/setup-project-bun
+        with:
+          role: test-runner
+
+      - name: Audit every lockfile
+        shell: pwsh
+        run: |
+          $failed = $false
+          foreach ($dir in '.', 'gui', 'docs-site') {
+            Write-Host "== $dir"
+            bun audit --cwd $dir
+            if ($LASTEXITCODE -ne 0) { $failed = $true }
+          }
+          if ($failed) { exit 1 }

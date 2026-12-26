@@ -1827,8 +1827,18 @@ Windows 驗證：見 REVIEW.md 第 6 批與提交說明。本機在負載下有�
 
 **重審條件**：要在 Linux 或 macOS 上實際使用時。
 
-## 2026-12-26：CI 只在 Windows 跑
+## 2026-12-26：`ocx-child` 在 Windows 的連線、輸出管道與停止
 
-維護者只使用 Windows（2026-12-22 決定不維護 macOS 與 Linux）。`ocx-child` 首次在 Windows 測試，發現真錯：Windows 的 `shutdown` 不會叫醒正在等資料的執行緒，連線一方離開後收不了尾。新增 `platform::cut_connection`，關閉後再用 `CancelIoEx` 取消等待中的讀寫。
+`ocx-child` 首次在 Windows 測試，發現真錯：Windows 的 `shutdown` 不會叫醒正在等資料的執行緒，連線一方離開後收不了尾。新增 `platform::cut_connection`，關閉後再用 `CancelIoEx` 取消等待中的讀寫。
 
 **重審條件**：要在 Linux 或 macOS 上實際使用時。
+
+## 2026-12-27：GitHub 不提醒 `bun.lock` 的漏洞，改用 `bun audit`
+
+GitHub 的 Dependabot alerts 一直是 0，但 `bun audit` 在三份 `bun.lock` 列出十多筆，其中兩筆是重大：`cross-spawn` 7.0.6 在 Windows 啟動批次檔時可被注入指令（經 MCP SDK 啟動 stdio 伺服器時用到），以及 `gui` 的 `vite` 開發伺服器對外開放時可被遠端執行。
+
+- 主程式：`cross-spawn` 7.1.1、`hono` 4.13.26。`gui`：`vite` 8.2.6、`ws` 8.23.0。
+- `docs-site`：拿掉 `rolldown` 1.1.7 的固定；`css-select`、`css-what`、`domhandler`、`domutils` 整組換版，另換 `parse5` 8；`esbuild` 改成直接相依，因為 `astro.config` 指定用它壓縮 CSS，新版 `vite` 不再順便帶入。171 頁建置與站內連結檢查通過。
+- 新增每週的 `Bun audit` workflow，三份鎖檔有任何警示就變紅。
+
+**重審條件**：GitHub 開始對 `bun.lock` 發警示時，可移除這個 workflow；上游套件放寬相依範圍時，移除 `docs-site` 的 overrides。

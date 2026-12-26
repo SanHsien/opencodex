@@ -44,6 +44,7 @@ const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const NEWLINE = String.fromCharCode(10);
 const OFFICIAL_REPO_GUARD = "github.repository == 'lidge-jun/opencodex'";
 const FORK_OWNED_WORKFLOWS = new Set([
+  "bun-audit.yml",
   "fork-maintenance.yml",
   "upstream-check.yml",
   "codeql.yml",

@@ -412,9 +412,11 @@ describe("main policy quota durability and lifecycle", () => {
           selected = result.kind === "main-pool" && result.chatgptAccountId === account;
         } catch (error) {
           const name = error.name, causeName = error.cause?.name, causeCode = error.cause?.code;
+          const setupCode = error.cause?.cause?.code;
           failure = ["CodexAuthContextError", "CodexPoolAuthenticationError", "CodexMainAccountHardLockError"].includes(name) ? name : "other";
           failureDetail = { cause: causeName === "NativeProfileError" ? "NativeProfileError" : "other",
-            code: ["NATIVE_MAIN_CLAIM_UNAVAILABLE", "NATIVE_MAIN_CLAIM_BUSY"].includes(causeCode) ? causeCode : undefined };
+            code: ["NATIVE_MAIN_CLAIM_UNAVAILABLE", "NATIVE_MAIN_CLAIM_BUSY"].includes(causeCode) ? causeCode : undefined,
+            setup: /^(?:SQLITE|E)[A-Z_]+$/.test(setupCode ?? "") ? setupCode : undefined };
         }
         const claimDiagnostics = claimObserver.snapshot();
         claimObserver.restore();

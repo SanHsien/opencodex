@@ -66,9 +66,19 @@ function unavailableClaimError(): NativeProfileError {
   );
 }
 
+/** Keep only the error code: messages can carry the CODEX_HOME path. */
+function setupFailureCause(error: unknown): Error | undefined {
+  const code = errorCode(error);
+  return code && /^(?:SQLITE|E)[A-Z_]+$/.test(code) ? Object.assign(new Error(code), { code }) : undefined;
+}
+
 function mapClaimSetupError(error: unknown, busyMessage: string): NativeProfileError {
   if (error instanceof NativeProfileError) return error;
-  return isBusy(error) ? busyClaimError(busyMessage) : unavailableClaimError();
+  if (isBusy(error)) return busyClaimError(busyMessage);
+  const mapped = unavailableClaimError();
+  const cause = setupFailureCause(error);
+  if (cause) Object.defineProperty(mapped, "cause", { value: cause, configurable: true });
+  return mapped;
 }
 
 async function openClaimDatabase(

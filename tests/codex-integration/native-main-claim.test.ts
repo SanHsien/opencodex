@@ -167,7 +167,11 @@ describe("native-main shared and exclusive claims", () => {
       context,
       async () => "must-not-run",
       { hardenPath: noHardening },
-    )).rejects.toMatchObject({ code: "NATIVE_MAIN_CLAIM_UNAVAILABLE", retryable: true });
+    )).rejects.toMatchObject({
+      code: "NATIVE_MAIN_CLAIM_UNAVAILABLE", retryable: true,
+      // The database error stays diagnosable by code alone; its text could name the profile path.
+      cause: { code: "SQLITE_NOTADB", message: "SQLITE_NOTADB" },
+    });
     expect(readFileSync(path)).toEqual(malformed);
   });
 

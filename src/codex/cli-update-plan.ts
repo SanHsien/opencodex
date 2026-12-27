@@ -287,6 +287,9 @@ function codexCliUpdateBoundEnv(bound: NodeJS.ProcessEnv | undefined): NodeJS.Pr
   return merged;
 }
 
+/** Windows can briefly hold files npm just wrote (scanner, exiting child); wait at most 0.6 s. */
+const METADATA_CLEANUP_RETRY = { maxRetries: 3, retryDelay: 100 } as const;
+
 interface NpmConfigIsolation {
   /** Controlled cwd: contains the sentinel package.json, so npm's project-config walk stops here. */
   readonly dir: string;
@@ -525,7 +528,7 @@ export async function resolveCodexCliUpdateTarget(
     return Object.freeze({ kind: "resolved" as const, version, integrity });
   } finally {
     // Cleanup is best-effort; a locked residue must not replace the plan result.
-    try { rmSync(isolation.dir, { recursive: true, force: true }); }
+    try { rmSync(isolation.dir, { recursive: true, force: true, ...METADATA_CLEANUP_RETRY }); }
     catch { /* the owned temporary root may remain, as documented */ }
   }
 }
@@ -559,7 +562,7 @@ export async function resolveCodexCliUpdateArtifactTarget(channel: CodexCliUpdat
   } catch {
     return Object.freeze({ kind: "unresolved", reason: "main/platform artifact metadata unverified" });
   } finally {
-    if (isolation) { try { rmSync(isolation.dir, { recursive: true }); } catch { /* owned metadata residue */ } }
+    if (isolation) { try { rmSync(isolation.dir, { recursive: true, ...METADATA_CLEANUP_RETRY }); } catch { /* owned metadata residue */ } }
   }
 }
 

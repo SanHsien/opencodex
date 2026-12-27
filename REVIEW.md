@@ -1213,3 +1213,13 @@ Codex（gpt-6.1-sol，唯讀）覆核 ensure 並行修正與「只有 ctime 變�
 | Cloud Code Assist 申訴連結只接受核可網址 | `5aaf8fa717` #8936 | `2f09e0c374` |
 | decide 模式 JEV combo 不宣告推理強度 | `7c1701e571` #8861 | `2f09e0c374` |
 | combo 目標准入的輸出保留與估計邊際 | `9693a01546` #8585 | `2f09e0c374` |
+
+## 2026-12-27：夜間 CI 偶發失敗
+
+12-08 到 12-26 的 20 次夜間測試有 12 次失敗。Mistral／Kimi 的固定日期（12-09、12-10）與 `ocx-child`（12-26）先前已修，其餘如下。
+
+| 失敗 | 處理 |
+|---|---|
+| `a real npm call under the isolated argv…`：npm 結束後暫存資料夾還在 | 已修（2026-12-27）：刪除時被 Windows 短暫鎖住會重試，最多約 0.6 秒 |
+| `cold keyring Pool… invalid quota tag`（2 次） | 還沒找到原因；失敗訊息改為保留 SQLite 錯誤代碼，見 `ROADMAP.md` |
+| 系統匣 `UI tick blocked`（452 ms，上限 250 ms）、Chat SSE 502、`consecutive transport misses` 逾時、`GET /api/storage` 檔案數不符 | 各只出現一次，沒有改測試或上限；再出現時再查 |

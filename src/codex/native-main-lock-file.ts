@@ -9,7 +9,7 @@ import {
   type BigIntStats,
 } from "node:fs";
 
-import { hardenSecretPathAsync } from "../lib/windows-secret-acl";
+import { hardenSecretPathAsync, withWindowsSecretAclSettled } from "../lib/windows-secret-acl";
 import { sameFileIdentity } from "../lib/file-identity";
 
 export interface StableLockFile {
@@ -147,10 +147,13 @@ export async function hardenStableLockFile(
     // Best-effort here: POSIX modes are not authoritative on NTFS, and the
     // required ACL hardening below is what actually decides.
     try { chmodSync(path, 0o600); } catch { /* ACL below is authoritative. */ }
-    await hardenSecretPathAsync(path, {
+    // icacls on the parent directory rewrites its children's ACLs. Running alongside it, this
+    // file can lose the owner grant just before its inheritance is removed, which leaves an
+    // empty ACL and SQLITE_CANTOPEN. Start only after overlapping ACL work has finished.
+    await withWindowsSecretAclSettled(path, () => hardenSecretPathAsync(path, {
       required: true,
       retryTimedOutOnce: options.retryTimedOutOnce,
-    });
+    }));
     return;
   }
   // On POSIX the mode IS the mechanism, so a failure may not be swallowed.

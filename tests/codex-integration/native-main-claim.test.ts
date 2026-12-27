@@ -9,7 +9,15 @@ import {
   withNativeMainSharedClaim,
 } from "../../src/codex/native-main-claim";
 import { retainNativeMainOwner } from "../../src/codex/native-main-owner";
+import { openStableLockFile, hardenStableLockFile } from "../../src/codex/native-main-lock-file";
 import type { NativeProfileContext } from "../../src/codex/native-profile-store";
+import { flushConfigDirHardening, hardenConfigDir } from "../../src/config/paths";
+import {
+  hardenSecretDirAsync,
+  resetHardenedStateForTests,
+  setAsyncIcaclsRunnerForTests,
+  setPlatformForTests,
+} from "../../src/lib/windows-secret-acl";
 import { removeTreeWithRetry } from "../helpers/remove-tree";
 import { helperPath, repoRoot } from "../helpers/repo-root";
 
@@ -240,5 +248,53 @@ describe("the default hardener is actually reached from a claim", () => {
     await withNativeMainSharedClaim(context, async () => undefined);
 
     if (posixModes) expect(statSync(path).mode & 0o777).toBe(0o600);
+  });
+});
+
+describe("lock file and directory ACL work never overlap", () => {
+  // icacls on a directory rewrites its children's ACLs. Overlapping it with a child's own
+  // grant-then-drop-inheritance sequence can leave that child with an empty ACL.
+  async function order(run: (home: string, lock: string) => Promise<unknown>): Promise<string[]> {
+    const home = fixture().codexHome;
+    const lock = join(home, "claim.sqlite");
+    openStableLockFile(lock).close();
+    const calls: string[] = [];
+    setPlatformForTests("win32");
+    resetHardenedStateForTests();
+    setAsyncIcaclsRunnerForTests(async args => {
+      calls.push(args[0]!.endsWith("claim.sqlite") ? "file" : "directory");
+      await Bun.sleep(5);
+      return { success: true, exitCode: 0, timedOut: false, stdout: "" };
+    });
+    try {
+      await run(home, lock);
+    } finally {
+      setAsyncIcaclsRunnerForTests(null);
+      setPlatformForTests(null);
+      resetHardenedStateForTests();
+    }
+    return calls.filter((call, index) => call !== calls[index - 1]);
+  }
+
+  test("hardening the lock file waits for its directory", async () => {
+    expect(await order((home, lock) => Promise.all([
+      hardenSecretDirAsync(home, { required: true }),
+      hardenStableLockFile(lock, "win32"),
+    ]))).toEqual(["directory", "file"]);
+  });
+
+  test("optional config-directory hardening waits for a file inside it", async () => {
+    const previous = process.env["OPENCODEX_HOME"];
+    try {
+      expect(await order(async (home, lock) => {
+        process.env["OPENCODEX_HOME"] = home;
+        const file = hardenStableLockFile(lock, "win32");
+        hardenConfigDir();
+        await Promise.all([file, flushConfigDirHardening()]);
+      })).toEqual(["file", "directory"]);
+    } finally {
+      if (previous === undefined) delete process.env["OPENCODEX_HOME"];
+      else process.env["OPENCODEX_HOME"] = previous;
+    }
   });
 });

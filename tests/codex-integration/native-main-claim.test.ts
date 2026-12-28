@@ -286,14 +286,19 @@ describe("lock file hardening survives directory ACL work", () => {
     const { lock } = lockFixture();
     const icacls = (...args: string[]) => Bun.spawnSync(["icacls.exe", lock, ...args], { windowsHide: true });
     let grants = 0;
+    let lost = false;
     setAsyncIcaclsRunnerForTests(async args => {
       if (args[1] === "/grant:r" && ++grants === 2) icacls("/reset");
       // Every ACE is still inherited, so dropping inheritance leaves an empty ACL.
-      if (args[1] === "/inheritance:r" && grants === 1) icacls("/inheritance:r");
+      if (args[1] === "/inheritance:r" && grants === 1) {
+        icacls("/inheritance:r");
+        // An elevated process with backup rights (GitHub's runner) still opens such a file.
+        try { openStableLockFile(lock).close(); } catch { lost = true; }
+      }
       return success;
     });
     await hardenStableLockFile(lock, "win32");
-    expect(grants).toBe(2);
+    expect(grants).toBe(lost ? 2 : 1);
     openStableLockFile(lock).close();
   });
 });

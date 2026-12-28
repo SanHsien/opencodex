@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { providerIconAliasEntries, providerIconPaint } from "../src/provider-icons";
 
@@ -31,9 +31,11 @@ describe("native provider marks", () => {
 
   test("each file is painted the same way and exists", () => {
     const files = new Set(providerIconAliasEntries().map(([, file]) => file));
+    const iconFiles = new Set(readdirSync(join(root, "gui/public/provider-icons"), { withFileTypes: true })
+      .filter(entry => entry.isFile()).map(entry => entry.name));
     for (const file of files) {
       expect({ file, paint: rustPaint(file) }).toEqual({ file, paint: providerIconPaint(`/provider-icons/${file}`) });
-      expect(existsSync(join(root, "gui/public/provider-icons", file))).toBe(true);
+      expect(iconFiles.has(file)).toBe(true);
       expect(rust).toContain(`svg!("${file}")`);
     }
   });

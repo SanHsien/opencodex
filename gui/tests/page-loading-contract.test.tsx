@@ -19,7 +19,15 @@ import { writeSessionListCache } from "../src/session-list-cache";
  * ledger for WP3.
  */
 
-const read = (path: string) => Bun.file(new URL(path, import.meta.url)).text();
+// All contracts inspect the same immutable source files. Share in-flight reads too.
+const sources = new Map<string, Promise<string>>();
+function read(path: string): Promise<string> {
+  const cached = sources.get(path);
+  if (cached) return cached;
+  const source = Bun.file(new URL(path, import.meta.url)).text();
+  sources.set(path, source);
+  return source;
+}
 
 /**
  * Pages name their local state binding differently (`state`, `loadState`, `logsState`), so match
@@ -47,11 +55,11 @@ const MIGRATED = [
 ] as const;
 
 test("every migrated surface subscribes through the shared resource layer", async () => {
-  for (const surface of MIGRATED) {
+  await Promise.all(MIGRATED.map(async surface => {
     const source = await read(surface.file);
     if ("resourceFile" in surface) expect(source, surface.name).toContain("useUsageReport(");
     expect("resourceFile" in surface ? await read(surface.resourceFile) : source, surface.name).toContain("useDataSurface");
-  }
+  }));
 });
 
 test("no migrated surface defers its mount fetch behind a zero-delay timer", async () => {

@@ -67,8 +67,8 @@ test("visible-again fires exactly one make-up tick, then resumes the cadence", a
   setVisibility("hidden");
   await sleep(60);
   const atHidden = calls;
+  // The make-up tick runs inside dispatch. Yielding can also let the interval fire.
   setVisibility("visible");
-  await sleep(10);
   expect(calls).toBe(atHidden + 1); // the make-up tick
   await sleep(90);
   expect(calls).toBeGreaterThanOrEqual(atHidden + 2); // cadence resumed
@@ -105,7 +105,6 @@ test("mounted while already hidden: no timer, but the listener still resumes it"
   await sleep(100);
   expect(calls).toBe(0);
   setVisibility("visible");
-  await sleep(10);
   expect(calls).toBe(1); // make-up tick proves the listener was installed
   stop();
 });

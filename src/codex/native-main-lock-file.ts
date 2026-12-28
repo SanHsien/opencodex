@@ -9,7 +9,7 @@ import {
   type BigIntStats,
 } from "node:fs";
 
-import { hardenSecretPathAsync, withWindowsSecretAclSettled } from "../lib/windows-secret-acl";
+import { forgetHardenedSecretPath, hardenSecretPathAsync, withWindowsSecretAclSettled } from "../lib/windows-secret-acl";
 import { sameFileIdentity } from "../lib/file-identity";
 
 export interface StableLockFile {
@@ -125,6 +125,15 @@ export function assertStableLockFile(path: string, handle: StableLockFile): void
   }
 }
 
+function accessWasLost(path: string): boolean {
+  try {
+    closeSync(openSync(path, constants.O_RDWR));
+    return false;
+  } catch (error) {
+    return ["EPERM", "EACCES"].includes(errorCode(error) ?? "");
+  }
+}
+
 /**
  * Harden the stable lock file: chmod everywhere, per-user NTFS ACLs on Windows.
  *
@@ -150,10 +159,16 @@ export async function hardenStableLockFile(
     // icacls on the parent directory rewrites its children's ACLs. Running alongside it, this
     // file can lose the owner grant just before its inheritance is removed, which leaves an
     // empty ACL and SQLITE_CANTOPEN. Start only after overlapping ACL work has finished.
-    await withWindowsSecretAclSettled(path, () => hardenSecretPathAsync(path, {
+    const harden = () => withWindowsSecretAclSettled(path, () => hardenSecretPathAsync(path, {
       required: true,
       retryTimedOutOnce: options.retryTimedOutOnce,
     }));
+    await harden();
+    // Directory work may still have started in between. The owner can always restore the grant.
+    if (accessWasLost(path)) {
+      forgetHardenedSecretPath(path);
+      await harden();
+    }
     return;
   }
   // On POSIX the mode IS the mechanism, so a failure may not be swallowed.

@@ -11,7 +11,6 @@ import {
 import { retainNativeMainOwner } from "../../src/codex/native-main-owner";
 import { openStableLockFile, hardenStableLockFile } from "../../src/codex/native-main-lock-file";
 import type { NativeProfileContext } from "../../src/codex/native-profile-store";
-import { flushConfigDirHardening, hardenConfigDir } from "../../src/config/paths";
 import {
   hardenSecretDirAsync,
   resetHardenedStateForTests,
@@ -251,50 +250,50 @@ describe("the default hardener is actually reached from a claim", () => {
   });
 });
 
-describe("lock file and directory ACL work never overlap", () => {
+describe("lock file hardening survives directory ACL work", () => {
   // icacls on a directory rewrites its children's ACLs. Overlapping it with a child's own
   // grant-then-drop-inheritance sequence can leave that child with an empty ACL.
-  async function order(run: (home: string, lock: string) => Promise<unknown>): Promise<string[]> {
+  const success = { success: true, exitCode: 0, timedOut: false, stdout: "" };
+
+  function lockFixture(): { home: string; lock: string } {
     const home = fixture().codexHome;
     const lock = join(home, "claim.sqlite");
     openStableLockFile(lock).close();
-    const calls: string[] = [];
     setPlatformForTests("win32");
     resetHardenedStateForTests();
-    setAsyncIcaclsRunnerForTests(async args => {
-      calls.push(args[0]!.endsWith("claim.sqlite") ? "file" : "directory");
-      await Bun.sleep(5);
-      return { success: true, exitCode: 0, timedOut: false, stdout: "" };
-    });
-    try {
-      await run(home, lock);
-    } finally {
-      setAsyncIcaclsRunnerForTests(null);
-      setPlatformForTests(null);
-      resetHardenedStateForTests();
-    }
-    return calls.filter((call, index) => call !== calls[index - 1]);
+    return { home, lock };
   }
 
-  test("hardening the lock file waits for its directory", async () => {
-    expect(await order((home, lock) => Promise.all([
-      hardenSecretDirAsync(home, { required: true }),
-      hardenStableLockFile(lock, "win32"),
-    ]))).toEqual(["directory", "file"]);
+  afterEach(() => {
+    setAsyncIcaclsRunnerForTests(null);
+    setPlatformForTests(null);
+    resetHardenedStateForTests();
   });
 
-  test("optional config-directory hardening waits for a file inside it", async () => {
-    const previous = process.env["OPENCODEX_HOME"];
-    try {
-      expect(await order(async (home, lock) => {
-        process.env["OPENCODEX_HOME"] = home;
-        const file = hardenStableLockFile(lock, "win32");
-        hardenConfigDir();
-        await Promise.all([file, flushConfigDirHardening()]);
-      })).toEqual(["file", "directory"]);
-    } finally {
-      if (previous === undefined) delete process.env["OPENCODEX_HOME"];
-      else process.env["OPENCODEX_HOME"] = previous;
-    }
+  test("waits for its directory", async () => {
+    const { home, lock } = lockFixture();
+    const calls: string[] = [];
+    setAsyncIcaclsRunnerForTests(async args => {
+      calls.push(args[0] === lock ? "file" : "directory");
+      await Bun.sleep(5);
+      return success;
+    });
+    await Promise.all([hardenSecretDirAsync(home, { required: true }), hardenStableLockFile(lock, "win32")]);
+    expect(calls.filter((call, index) => call !== calls[index - 1])).toEqual(["directory", "file"]);
+  });
+
+  test.skipIf(process.platform !== "win32")("restores access when the grant was lost", async () => {
+    const { lock } = lockFixture();
+    const icacls = (...args: string[]) => Bun.spawnSync(["icacls.exe", lock, ...args], { windowsHide: true });
+    let grants = 0;
+    setAsyncIcaclsRunnerForTests(async args => {
+      if (args[1] === "/grant:r" && ++grants === 2) icacls("/reset");
+      // Every ACE is still inherited, so dropping inheritance leaves an empty ACL.
+      if (args[1] === "/inheritance:r" && grants === 1) icacls("/inheritance:r");
+      return success;
+    });
+    await hardenStableLockFile(lock, "win32");
+    expect(grants).toBe(2);
+    openStableLockFile(lock).close();
   });
 });

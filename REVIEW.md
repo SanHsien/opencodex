@@ -7,6 +7,15 @@
 - Primary environment: Windows 11、PowerShell、Bun 1.4.4
 - Status: overlay 可用；Windows-only 檔案層級移除完成；更新路徑只認本 fork releases；本機 dev check 全綠
 
+## 2026-12-28 Windows 高負載回歸
+
+以 `3a230b4af6` 為基底，保留既有鎖檔權限變更。提交 `67116819fb` 只調整 GUI 測試與路線圖。
+
+- `page-loading-contract` 以同一個 Promise 共用不變來源，平行讀取並逐項檢查。`provider-icons-native` 改為一次列舉檔案，逐一比對名稱、檔案型別和原有繪製契約。減少反覆讀檔，沒有證據可將延遲歸因於特定防毒軟體。
+- 初測第二輪重現 `visibility-poll` 預期 1 次、實得 2 次。可見性變更會同步補一次，等待 10 ms 可能讓下一個週期先執行。兩處改成同步斷言，保留後續週期檢查。未放寬時限、略過斷言或新增重試。
+- Windows、Bun 1.4.4、24 個低優先權忙迴圈，使用 `gui` 目錄的 `bun ../scripts/test-with-pinned-bun.ts --isolate tests`。修正後連續三輪各 427 檔、4,513 通過、0 失敗，均有 27,646 次斷言。各耗時 586.24、704.73、721.22 秒。
+- [歷史 run 44840597638](https://github.com/SanHsien/opencodex/actions/runs/44840597638) 的原生 installer 與 descendant 兩種重新啟動情境，執行 `bun test tests/codex-integration/codex-cli-update-windows-recovery.test.ts -t "restarted Windows admission|recovery proof"`。Bun 1.4.5 正常負載、1.4.4 正常負載和 1.4.4 同上高負載各 10 通過、0 失敗。未重現別名探測問題，保留原始斷言與復原行為，觸發條件改列中期。
+
 ## 2026-12-15：上游第 3 批
 
 - #8797 (`d27aac553d`) 三個 catalog writer 共用 routed row defaults，沿用本線原生與帳號列契約。修復 commit `5f6012316b`（2026-12-15）。

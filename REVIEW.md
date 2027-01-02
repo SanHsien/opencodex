@@ -1232,3 +1232,8 @@ Codex（gpt-6.1-sol，唯讀）覆核 ensure 並行修正與「只有 ctime 變�
 | `a real npm call under the isolated argv…`：npm 結束後暫存資料夾還在 | 已修（2026-12-27）：刪除時被 Windows 短暫鎖住會重試，最多約 0.6 秒 |
 | `cold keyring Pool… invalid quota tag`（2 次） | 已修（2026-12-27）：run 52032976885 再次失敗時帶出 `SQLITE_CANTOPEN`，而且鎖檔的存取權限清單是空的。背景的 `icacls` 設定資料夾時會改寫底下檔案的權限，剛好落在檔案「授權」與「移除繼承」之間，就把授權蓋掉。鎖檔改為等資料夾設定完才開始，設定後若打不開就再設一次。本機以真的 `icacls` 交錯跑 150 次沒有重現，結論依據是失敗現場與既有程式註解記載的同一種競爭；若再出現，重新開這一項 |
 | 系統匣 `UI tick blocked`（452 ms，上限 250 ms）、Chat SSE 502、`consecutive transport misses` 逾時、`GET /api/storage` 檔案數不符 | 各只出現一次，沒有改測試或上限；再出現時再查 |
+
+## 2027-01-02 Windows 相依套件覆核
+
+- `976b5e62fe` 修補 [GHSA-2xrw-5p2q-h55j](https://github.com/advisories/GHSA-2xrw-5p2q-h55j)。比對 npm 發布的套件與 SHA-512，確認 `docs-site/bun.lock` 只有 `js-yaml` 從 4.3.2 改為 4.3.3。
+- 從說明網站安裝鎖定版本，確認相依套件實際載入 4.3.3 並解析 YAML。Astro 成功建置 171 頁。Windows 開發檢查通過，44 項測試通過，13 份文件連結有效。

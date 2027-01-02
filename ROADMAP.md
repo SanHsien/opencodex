@@ -36,6 +36,8 @@ PR 追蹤（2026-11-03；fork 基準 `13e0f0e453fb`）：以 `reviewed_pr_closed
 
 2027-01-02，說明網站將 `js-yaml` 從 4.3.2 修補至 4.3.3，處理 [GHSA-2xrw-5p2q-h55j](https://github.com/advisories/GHSA-2xrw-5p2q-h55j)。僅更新 `docs-site/bun.lock` 中這一項套件，保留原本的相容範圍。
 
+2027-01-02，CI 在 `gui/bun.lock` 發現四項 `ws` 警示。依原範圍將 8.23.0 更新到 8.23.4，完成 GUI 建置及三份鎖檔稽核。
+
 ## 近期：可以直接動手
 
 GUI 負載回歸已連過三輪。安裝程式別名問題的重現條件移至中期，詳見 [REVIEW.md](REVIEW.md)。

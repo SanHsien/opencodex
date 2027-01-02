@@ -1845,7 +1845,7 @@ GitHub 的 Dependabot alerts 一直是 0，但 `bun audit` 在三份 `bun.lock` 
 
 ## 2026-12-27：上游審查改成只挑安全、Windows 與資料遺失修正
 
-`873ec9b3b` 到上游 `v2.100.37` 有 846 筆提交，整版合併有 677 個衝突，上游幾乎每天發版，逐批審趕不上。改成用標題篩出安全、Windows 與資料遺失類，逐筆試套並讀程式碼再裁決。**第 151 筆以後的其餘提交沒有審過**，水位不動。
+`873ec9b3b` 到上游 `v2.100.37` 有 846 筆提交，整版合併有 677 個衝突，上游幾乎每天發版，逐批審趕不上。改成用標題篩出安全、Windows 與資料遺失類，逐筆試套並讀程式碼再裁決。**第 176 筆以後的其餘提交沒有審過**（第 151–175 筆在 12-16 已審完，2027-01-02 才補進本線，見文末第 7 批），水位不動。
 
 這次裁決：
 
@@ -1856,3 +1856,37 @@ GitHub 的 Dependabot alerts 一直是 0，但 `bun audit` 在三份 `bun.lock` 
 - `a7d819d628`（重設額度需要真人登入）、`725876b10f`（用量紀錄漏列）、`04304da28a`（還原不覆蓋使用者後來的設定）、`02053f17bf`（停止時排除其他使用者的程式）、`7c08f345d8`（更新流程強化）延後：衝突 4 至 27 處，依賴本線沒有的模組。
 
 **重審條件**：出現影響本線的上游安全公告、實際遇到延後項目描述的問題，或要重新同步整版。
+
+## 2026-12 full upstream review, batch 7
+
+依序審查第 151–175 筆，fork 基底為 `86208ee2dc`。本批 4 筆適配、15 筆延後、6 筆跳過。
+
+| 序 | 上游 SHA | PR | 決定 | Fork 證據與重看條件 |
+|---:|---|---|---|---|
+| 151 | `676baf650c` | #8941 | skip | fork 已跳過第 124 筆的 Antigravity ACP 供應商。現有 Ollama bridge 沒有該供應商的 unattended turn 分類，Gemini inbound 亦尚未採入。若維護者改變 ACP 政策，隨供應商移植並驗證兩個 bridge。 |
+| 152 | `3f269a3612` | #8900（承接 #8882） | defer | fork 仍由 `request-execution-budget.ts`、`request-log.ts` 與各 adapter 分攤實送歸因，沒有 `executor-physical-send-receipt.ts`。先對齊第 114、123 筆的 spend／send ledger，並用 Windows fixture 驗明同帳戶更新憑證後的成功、拒絕、取消與預算耗盡各只結算實送一次。 |
+| 153 | `ea24cbca60` | #8743 | adapt | fork 的 `google-http.ts` 原本在拿到 pacing slot 後才釋放舊回應。移植兩階段 callback 與 pending body 清理，保留預算拒絕時的上游回應。以 fork 的 layout 清冊和現有 adapter 文件登記；變更 Google 重試或 pacing 時重跑 lease 飽和、取消與預算測試。 |
+| 154 | `ca96ead01a` | #8818 | adapt | `context-windows.ts` 依 CLI 版本填空白 Fable 欄位，2.1.290 起為 5.2；手動啟動命令保留明確覆寫。版本探測保留上游 deadline 與快取，`subagent-force-status.ts` 保留 fork 的有界檔案讀取。只用 en／zh-TW 文件與適用 Windows 的 API fixture；改 tier 預設或版本門檻時重跑 CLI、管理 API、system-env 與 GUI parity 測試。 |
+| 155 | `028995f4d2` | #8747 | adapt | fork 的 canonical registry 加入 AbliteratedLLM 及 15 個靜態 Chat 模型；公開 catalog 無法驗 key，因此停用 live discovery，驗證標記 `unknown`。以 fork 的 en／zh-TW provider guide 取代缺席的 `api-key-catalog` 頁。官方清冊或驗證端點契約改變時重查 seed、capabilities 與 credential UX。 |
+| 156 | `35c70e895a` | #8943 | defer | fork 沒有 `src/integrations/gateway-clients/`。隨第 140 筆採入，以 Windows fixture 驗證修改過的 profile／設定檔只還原自己寫入的欄位，並驗證 uninstall。 |
+| 157 | `24ae9b56f1` | #8944 | skip | fork 的 `ci.yml` 沒有完整 Ubuntu shard，PR 只跑 Ubuntu 快速 gates 與 changed tests。只有重新建立完整 Ubuntu 分片時才評估逾時值。 |
+| 158 | `9f777c13f1` | #8452 | defer | fork 的 Kiro stream 與 Logs 已分歧，`config.ts` 無此 patch 的 `creditPriceUsd` 串接。待第 152 筆的實送歸因與 spend ledger 對齊後，先以 Kiro 驗證缺失 credit、混合 Combo 價格下界與重試只結算一次，再接 en／zh-TW UI。 |
+| 159 | `faa8b9d80a` | #8816 | defer | 最高優先的 replay 隔離項目。fork 的 `request-prepare.ts` 已走自己的 `src/responses/state/replay-owner.ts`，上游 patch 與 serve options、core options 及 request prepare 衝突，並改動快照編碼與持久化。先以 fork replay owner 為基礎做獨立安全審查，驗收同連線、重新連線後的相容性及舊快照遷移，再移植。 |
+| 160 | `2f38a6d43e` | #7806 | defer | fork 的 `codex-ws-exchange.ts`、`upstream-retry.ts`、`request-send-budget.ts` 與 patch 衝突，尚無 incremental WS 模組。待第 159 筆確認 replay 身分與第 152 筆確認實送歸因後，再驗證重連回退、圖片續段與 spill 還原。 |
+| 161 | `e73546464e` | #8771 | defer | fork 無 `gemini-inbound.ts`，且已分別採入第 104 筆的 Google 429 與第 147 筆的申訴連結。待第 140 筆決定是否提供 Gemini inbound，再驗證 Interactions 狀態授權和保留期限；Google outbound 可另拆，須保留現有重試、帳戶暫停與第 153 筆的 lease 契約。 |
+| 162 | `e6432dbc6e` | #8859 | defer | fork 的 `oauth/store.ts` 與 management reauth 路徑已有自己的 Anthropic instance 連續性，缺 `anthropic-login-slot.ts`。先以隔離 Windows 流程驗證同 email 跨組織、缺組織證據的 reauth、刷新輪替與並行寫入，並保留 instance 隔離，再採。 |
+| 163 | `7d9de0d895` | #8180 | defer | fork 已有 `AccountPoolStrategyControls.tsx` 與獨立 quota／pool store，`oauth/store.ts` 無法直接套用。待維護者確認新增策略後，先以新鮮 5 小時視窗、過期配額、affinity 和 round-robin 回退測試驗收，再更新雙語設定。 |
+| 164 | `04a1138a79` | #8645 | defer | fork 在第 150 筆調整 Combo 准入，`combo-stream-preflight.ts`、`core-combo.ts` 與上游衝突，亦無 `request-log-committed-terminal.ts`。先用 fork 的串流 fixture 驗證尚未送出內容才可 hop，已送出的 stall／output_limit 只影響冷卻及歸因。 |
+| 165 | `5f80219ff9` | #8841 | defer | fork 的 `terminal-guard.ts`、`web-search/loop.ts` 和 sidecar 都與 patch 衝突。Hosted re-ask 的預設 send allowance 依賴第 152 筆的計量；實送歸因落地後，驗證工具停用、Combo／壓縮排除及耗盡時不送出，再移植兩條 Chat 路徑。 |
+| 166 | `45c512dbd6` | #8740 | defer | fork 有既有 `ProviderAccountQuota.tsx` 與第 147 筆的 pause evidence，缺額度表與 probe UI，catalog discovery 也已分歧。依第 26 筆的 Windows 憑證專項驗證 ADC 世代、暫停中的帳戶及 quota-family 輪轉；獨立做管理 probe 授權與雙語 UI 後採。 |
+| 167 | `51775ceb6c` | #8651 | defer | fork 缺 `capability-policy.ts` 與 Combo admission snapshot，且 `core-combo.ts`、`request-prepare.ts` 與 patch 衝突。待第 164 筆的 Combo handoff 契約驗收後，以第 150 筆准入為基底，驗明圖片、工具、推理強度與視窗過濾，及付費分流前的 consent 重驗。 |
+| 168 | `1b5f65f439` | #8757 | skip | fork 沒有 Gemini native ingress，且既有政策不開放 agent 經 OAuth 消耗 Antigravity 訂閱。只有維護者調整政策且第 140、161 筆的 Gemini 入口落地時再看。 |
+| 169 | `c5201779cf` | #8881 | defer | fork 尚無 `response-send-readings.ts`；`request-spend.ts`、`request-transport.ts` 與 hosted search 改動重疊。第 152、158、165 筆落地後一起驗收：用戶端得到最終成功 leg 的用量，各 provider send 仍各自結算，失敗讀數保留。 |
+| 170 | `62ffebbe90` | #8586 | adapt | 移植 `responses-phase-inference.ts` 與對應測試，省略上游 release evidence 及同包的 test-runner／fixture 整理。終端快照的後續工具足以判定 commentary，仍尊重明確階段、既有逐項決定及 failed 快照。改 phase 推斷時重跑 snapshot-only 與 item identity 測試。 |
+| 171 | `7ebcbb4d74` | #8962 | skip | fork 的 `src/update/managed-release.ts` 無對 `trustedManagedReleaseOptIn` 的依賴，第 136 筆已跳過 managed-release 指引。只有加入該匯入才需重審 update lint 白名單。 |
+| 172 | `87edd827bc` | #8963 | skip | Linux NSS 測試檔在 fork 已移除，第 128 筆亦跳過 Linux NSS 功能。恢復 Linux picker 信任流程才重看。 |
+| 173 | `ecc9aba446` | #8966 | skip | fork 有 `server-new-model-policy-arrival.test.ts`，但沒有上游的 Daybreak grant withdrawal 案例。採入第 166 筆的 Desktop superseded listing 路徑及其測試時，一併帶啟動 barrier 與固定版本的 fixture。 |
+| 174 | `6a4ae9d6e1` | #8965 | defer | fork 的 `windows-process-evidence.ts` 無第 95 筆的 owner enrichment。第 95 筆採入時同時帶入快照全程 cutoff，從 PowerShell 啟動時計入預算，並驗證慢 CIM 下仍可回傳表格。 |
+| 175 | `bee796f746` | #8967 | defer | fork 的 `windows-process-evidence.test.ts` 尚無 owner refresh-read。隨第 95、174 筆採入，驗證 GetOwnerSid 進行中超過全程 cutoff 時只完成一次 owner read、略過 refresh，並保留全部快照列。 |
+
+Windows 驗證：聚焦測試 421 通過、1 跳過，最後調整後的回歸與檔案大小棘輪 118 通過。GUI 27 項通過，GUI 與文件站建置通過。Typecheck、structure SSOT、privacy scan 和 `pwsh -NoProfile -File tools/dev_check.ps1` 通過。預設 `test:changed` 的 dev 比對無共同基底，改用 `--changed=HEAD` 明確比對 `86208ee2dc`，8 個聚焦檔案 151 通過、1 跳過。GUI 首次的 `CODEX_HOME` ACL 錯誤在同一基底重現，改用工作樹內的隔離目錄後通過。

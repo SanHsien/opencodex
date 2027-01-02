@@ -492,9 +492,11 @@ On upgrade, startup adds Pro to a saved model list only when it exactly matches 
 
 ## 3. API 金鑰目錄
 
-opencodex 內建 108 個 preset：87 個 key-based、17 個 OAuth、3 個 local，以及 1 個預設 ChatGPT-forward
+opencodex 內建 109 個 preset：88 個 key-based、17 個 OAuth、3 個 local，以及 1 個預設 ChatGPT-forward
 preset。儀表板的 **Add provider** picker 會開啟 key provider 的 dashboard、驗證金鑰並儲存；驗證方式
-依 provider 而異。主要條目如下。
+依 provider 而異。
+
+**AbliteratedLLM** 使用 `https://api.abliteratedllm.dev/v1` 的 Chat Completions 與靜態模型清冊。公開模型清單無法驗證金鑰。
 
 **ClinePass** 使用 Cline API key，搭配[官方訂閱 catalog](https://docs.cline.bot/getting-started/clinepass)
 與 [Chat Completions endpoint](https://docs.cline.bot/api/chat-completions)，由 Cline Bot Inc. 依

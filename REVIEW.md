@@ -1242,3 +1242,12 @@ Codex（gpt-6.1-sol，唯讀）覆核 ensure 並行修正與「只有 ctime 變�
 
 - `3307f7f956` 修正 GUI 工具使用的 `ws`，原有四項警示已排除。根目錄、GUI 和文件站的 Bun 稽核均未發現警示，GUI 兩種模式建置通過。
 - 保留套件版本範圍。逐一比對 npm 發布檔的 SHA-512，使用既有鎖檔安裝後執行 Windows 開發檢查，結果通過。
+
+## 2026-12-16：上游逐筆審查第 7 批
+
+| 修正 | 上游 | 修復 commit |
+|---|---|---|
+| Google 重試在 backoff 和 pacing 前釋放前次回應 | `ea24cbca60` #8743 | `FIX_COMMIT_SHA` |
+| Claude Code 依版本補空白 Fable tier，保留明確覆寫 | `ca96ead01a` #8818 | `FIX_COMMIT_SHA` |
+| AbliteratedLLM Chat 預設與靜態模型表 | `028995f4d2` #8747 | `FIX_COMMIT_SHA` |
+| Responses 終端快照以後續工具工作推斷訊息階段 | `62ffebbe90` #8586 | `FIX_COMMIT_SHA` |

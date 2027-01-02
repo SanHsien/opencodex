@@ -85,124 +85,134 @@ export async function fetchGoogleWithRetry(
   let retryDelayMs = 0;
   let sendClass: SendClass = "transient";
   let recovery: AttemptRecoveryKind | undefined;
-  for (let attempt = 0; attempt < TRANSIENT_RETRY_MAX_ATTEMPTS; attempt++) {
-    if (ctx.abortSignal?.aborted) throw abortError(ctx.abortSignal);
-    // A credential rebuild mutates the original request while a repaired replay owns its body.
-    // Refresh its destination and headers without discarding the already-repaired payload.
-    if (activeRequest !== request) activeRequest = { ...activeRequest, url: request.url, method: request.method, headers: request.headers };
-    try {
-      const res = await send({ url: activeRequest.url, sendClass, recovery,
-        beforeDispatch: async () => {
-          if (retryDelayMs > 0) await sleepWithAbort(retryDelayMs, ctx.abortSignal);
-          if (pendingResponse) cancelResponseBodyBestEffort(pendingResponse);
-          pendingResponse = undefined;
-        },
-        dispatch: executor => fetchWithAttemptDeadline(activeRequest.url, {
-          method: activeRequest.method, headers: activeRequest.headers, body: activeRequest.body,
-        }, timeoutMs, ctx.abortSignal, ctx.stream, executor),
-      });
-      retryDelayMs = 0;
-      sendClass = "transient";
-      recovery = undefined;
-      if (res.status === 400 && repairInvalid400 && !compatibilityReplayUsed) {
-        let payloadText = "";
-        try {
-          payloadText = await readDisplaySafeErrorPayloadText(res.clone(), ctx.abortSignal);
-        } catch (error) {
-          if (ctx.abortSignal?.aborted) throw error;
-        }
-        const repair = repairGoogleInvalidRequestBodyWithReport(activeRequest.body, payloadText, toolSchemaProfile);
-        if (repair !== undefined) {
-          if (repair.toolSchemaLoss) {
-            const changedSendAllowed = toolSchemaPolicy !== "reject-lossy";
-            debugProviderDiagnosticLazy("google", "google-tool-schema-repair", () => ({
-              ...repair.toolSchemaLoss,
-              phase: "repair",
-              declarationCount: repair.toolSchemaDeclarationCount ?? 0,
-              changedSendAllowed,
-            }));
-            if (!changedSendAllowed) {
-              return ctx.returnRawErrors ? res : normalizeFinalGoogleError(label, res, activeRequest, ctx.abortSignal);
+  try {
+    for (let attempt = 0; attempt < TRANSIENT_RETRY_MAX_ATTEMPTS; attempt++) {
+      if (ctx.abortSignal?.aborted) throw abortError(ctx.abortSignal);
+      // A credential rebuild mutates the original request while a repaired replay owns its body.
+      // Refresh its destination and headers without discarding the already-repaired payload.
+      if (activeRequest !== request) activeRequest = { ...activeRequest, url: request.url, method: request.method, headers: request.headers };
+      try {
+        const res = await send({ url: activeRequest.url, sendClass, recovery,
+          beforePacing: async () => {
+            // Admission already reserved the retry budget. Drop our old response lease
+            // before waiting for capacity; never hold the next slot during backoff.
+            const previous = pendingResponse;
+            pendingResponse = undefined;
+            if (previous) cancelResponseBodyBestEffort(previous);
+            if (retryDelayMs > 0) await sleepWithAbort(retryDelayMs, ctx.abortSignal);
+          },
+          dispatch: executor => fetchWithAttemptDeadline(activeRequest.url, {
+            method: activeRequest.method, headers: activeRequest.headers, body: activeRequest.body,
+          }, timeoutMs, ctx.abortSignal, ctx.stream, executor),
+        });
+        retryDelayMs = 0;
+        sendClass = "transient";
+        recovery = undefined;
+        if (res.status === 400 && repairInvalid400 && !compatibilityReplayUsed) {
+          let payloadText = "";
+          try {
+            payloadText = await readDisplaySafeErrorPayloadText(res.clone(), ctx.abortSignal);
+          } catch (error) {
+            if (ctx.abortSignal?.aborted) throw error;
+          }
+          const repair = repairGoogleInvalidRequestBodyWithReport(activeRequest.body, payloadText, toolSchemaProfile);
+          if (repair !== undefined) {
+            if (repair.toolSchemaLoss) {
+              const changedSendAllowed = toolSchemaPolicy !== "reject-lossy";
+              debugProviderDiagnosticLazy("google", "google-tool-schema-repair", () => ({
+                ...repair.toolSchemaLoss,
+                phase: "repair",
+                declarationCount: repair.toolSchemaDeclarationCount ?? 0,
+                changedSendAllowed,
+              }));
+              if (!changedSendAllowed) {
+                return ctx.returnRawErrors ? res : normalizeFinalGoogleError(label, res, activeRequest, ctx.abortSignal);
+              }
             }
+            compatibilityReplayUsed = true;
+            activeRequest = { ...activeRequest, body: repair.body };
+            pendingResponse = res;
+            sendClass = "repair";
+            attempt--; // The changed-request replay is separate from transient retry accounting.
+            continue;
           }
-          compatibilityReplayUsed = true;
-          activeRequest = { ...activeRequest, body: repair.body };
-          pendingResponse = res;
-          sendClass = "repair";
-          attempt--; // The changed-request replay is separate from transient retry accounting.
-          continue;
         }
-      }
-      if (!retryableGoogleStatus(res.status) || attempt === TRANSIENT_RETRY_MAX_ATTEMPTS - 1) {
-        return ctx.returnRawErrors ? res : normalizeFinalGoogleError(label, res, activeRequest, ctx.abortSignal);
-      }
-      // A 429 may be a transient rate limit (retry), hard quota exhaustion (do NOT retry — it
-      // won't recover for hours and burns retries), or a refusal no replay can change. The
-      // status alone cannot tell them apart, so peek the body once and decide from evidence.
-      if (res.status === 429) {
-        const peekTarget = res.clone();
-        const peek = await readDisplaySafeErrorPayloadText(peekTarget, ctx.abortSignal);
-        if (isQuotaExhaustedBody(peek)) {
-          if (ctx.returnRawErrors) return res;
-          const normalized = await normalizeUpstreamHttpErrorResponse(res, {
-            signal: ctx.abortSignal,
-            formatMessage: payloadText => safeGoogleHttpErrorMessage(label, res.status, payloadText || peek),
-          });
-          if (!normalized.headers.has("retry-after")) {
-            const retryAfter = extractGoogleRetryAfterSeconds(peek);
-            if (retryAfter) normalized.headers.set("retry-after", retryAfter);
-          }
-          return normalized;
-        }
-        // The ladder below replays the same bytes. Without a Retry-After, a reset delay, a
-        // transient-rate-limit phrase, or a structured rate-limit reason, that replay is a
-        // guess: Cloud Code Assist answers request-shape rejections with a bare
-        // RESOURCE_EXHAUSTED, and the proxy turned each one into three identical sends per
-        // turn before surfacing the same refusal.
-        if (!hasGoogle429RetryEvidence(res.headers, peek)) {
+        if (!retryableGoogleStatus(res.status) || attempt === TRANSIENT_RETRY_MAX_ATTEMPTS - 1) {
           return ctx.returnRawErrors ? res : normalizeFinalGoogleError(label, res, activeRequest, ctx.abortSignal);
         }
-      }
-      // Retry-After names the earliest send Google will serve (#7802). The local maximum bounds
-      // only our own backoff; it must not shorten the provider's instruction into a send it
-      // already said it would refuse. An instruction past the shared wait deadline ends with
-      // this upstream answer, Retry-After intact, exactly as fetchWithTransientRetry does.
-      const delayMs = retryBackoffDelayMs(attempt, {
-        baseDelayMs: GOOGLE_RETRY_BASE_MS,
-        maxDelayMs: GOOGLE_RETRY_MAX_MS,
-        headers: res.headers,
-        retryAfterIsLowerBound: true,
-      });
-      if (delayMs > RETRY_AFTER_CEILING_MS) {
-        return ctx.returnRawErrors ? res : normalizeFinalGoogleError(label, res, activeRequest, ctx.abortSignal);
-      }
-      pendingResponse = res;
-      recovery = res.status === 429 ? "rate-limit-429" : "transient-5xx";
-      retryDelayMs = delayMs;
-    } catch (err) {
-      if (ctx.abortSignal?.aborted) throw err;
-      if (err instanceof SendBudgetExhaustedError) {
-        if (pendingResponse) {
-          // The ladder had already classified this response as retryable and was about to send
-          // again; the budget refused. Returning the original response is right — it is a real
-          // upstream answer — but it used to leave the log indistinguishable from a request
-          // where no retry was ever eligible (#5044).
-          ctx.onRecoveryWithheld?.({ reason: "retry-send-budget" });
-          return ctx.returnRawErrors ? pendingResponse : normalizeFinalGoogleError(label, pendingResponse, activeRequest, ctx.abortSignal);
+        // A 429 may be a transient rate limit (retry), hard quota exhaustion (do NOT retry — it
+        // won't recover for hours and burns retries), or a refusal no replay can change. The
+        // status alone cannot tell them apart, so peek the body once and decide from evidence.
+        if (res.status === 429) {
+          const peekTarget = res.clone();
+          const peek = await readDisplaySafeErrorPayloadText(peekTarget, ctx.abortSignal);
+          if (isQuotaExhaustedBody(peek)) {
+            if (ctx.returnRawErrors) return res;
+            const normalized = await normalizeUpstreamHttpErrorResponse(res, {
+              signal: ctx.abortSignal,
+              formatMessage: payloadText => safeGoogleHttpErrorMessage(label, res.status, payloadText || peek),
+            });
+            if (!normalized.headers.has("retry-after")) {
+              const retryAfter = extractGoogleRetryAfterSeconds(peek);
+              if (retryAfter) normalized.headers.set("retry-after", retryAfter);
+            }
+            return normalized;
+          }
+          // The ladder below replays the same bytes. Without a Retry-After, a reset delay, a
+          // transient-rate-limit phrase, or a structured rate-limit reason, that replay is a
+          // guess: Cloud Code Assist answers request-shape rejections with a bare
+          // RESOURCE_EXHAUSTED, and the proxy turned each one into three identical sends per
+          // turn before surfacing the same refusal.
+          if (!hasGoogle429RetryEvidence(res.headers, peek)) {
+            return ctx.returnRawErrors ? res : normalizeFinalGoogleError(label, res, activeRequest, ctx.abortSignal);
+          }
         }
-        throw err;
+        // Retry-After names the earliest send Google will serve (#7802). The local maximum bounds
+        // only our own backoff; it must not shorten the provider's instruction into a send it
+        // already said it would refuse. An instruction past the shared wait deadline ends with
+        // this upstream answer, Retry-After intact, exactly as fetchWithTransientRetry does.
+        const delayMs = retryBackoffDelayMs(attempt, {
+          baseDelayMs: GOOGLE_RETRY_BASE_MS,
+          maxDelayMs: GOOGLE_RETRY_MAX_MS,
+          headers: res.headers,
+          retryAfterIsLowerBound: true,
+        });
+        if (delayMs > RETRY_AFTER_CEILING_MS) {
+          return ctx.returnRawErrors ? res : normalizeFinalGoogleError(label, res, activeRequest, ctx.abortSignal);
+        }
+        pendingResponse = res;
+        recovery = res.status === 429 ? "rate-limit-429" : "transient-5xx";
+        retryDelayMs = delayMs;
+      } catch (err) {
+        if (ctx.abortSignal?.aborted) throw err;
+        if (err instanceof SendBudgetExhaustedError) {
+          if (pendingResponse) {
+            // The ladder had already classified this response as retryable and was about to send
+            // again; the budget refused. Returning the original response is right — it is a real
+            // upstream answer — but it used to leave the log indistinguishable from a request
+            // where no retry was ever eligible (#5044).
+            ctx.onRecoveryWithheld?.({ reason: "retry-send-budget" });
+            const retained = pendingResponse;
+            pendingResponse = undefined; // Transfer ownership to the caller/normalizer.
+            return ctx.returnRawErrors ? retained : normalizeFinalGoogleError(label, retained, activeRequest, ctx.abortSignal);
+          }
+          throw err;
+        }
+        lastError = err;
+        if (attempt === TRANSIENT_RETRY_MAX_ATTEMPTS - 1) throw err;
+        sendClass = "transient";
+        recovery = isConnectionResetError(err) ? "connection-reset" : undefined;
+        retryDelayMs = retryBackoffDelayMs(attempt, {
+          baseDelayMs: GOOGLE_RETRY_BASE_MS,
+          maxDelayMs: GOOGLE_RETRY_MAX_MS,
+        });
       }
-      lastError = err;
-      if (attempt === TRANSIENT_RETRY_MAX_ATTEMPTS - 1) throw err;
-      sendClass = "transient";
-      recovery = isConnectionResetError(err) ? "connection-reset" : undefined;
-      retryDelayMs = retryBackoffDelayMs(attempt, {
-        baseDelayMs: GOOGLE_RETRY_BASE_MS,
-        maxDelayMs: GOOGLE_RETRY_MAX_MS,
-      });
     }
+    throw lastError ?? new Error(`${label} fetch failed`);
+  } finally {
+    // A cancellation before the next retry's preparation must not strand its lease.
+    if (pendingResponse) cancelResponseBodyBestEffort(pendingResponse);
   }
-  throw lastError ?? new Error(`${label} fetch failed`);
 }
 
 /**

@@ -1247,7 +1247,7 @@ Codex（gpt-6.1-sol，唯讀）覆核 ensure 並行修正與「只有 ctime 變�
 
 | 修正 | 上游 | 修復 commit |
 |---|---|---|
-| Google 重試在 backoff 和 pacing 前釋放前次回應 | `ea24cbca60` #8743 | `FIX_COMMIT_SHA` |
-| Claude Code 依版本補空白 Fable tier，保留明確覆寫 | `ca96ead01a` #8818 | `FIX_COMMIT_SHA` |
-| AbliteratedLLM Chat 預設與靜態模型表 | `028995f4d2` #8747 | `FIX_COMMIT_SHA` |
-| Responses 終端快照以後續工具工作推斷訊息階段 | `62ffebbe90` #8586 | `FIX_COMMIT_SHA` |
+| Google 重試在 backoff 和 pacing 前釋放前次回應 | `ea24cbca60` #8743 | `d0926b47c7` |
+| Claude Code 依版本補空白 Fable tier，保留明確覆寫 | `ca96ead01a` #8818 | `d0926b47c7` |
+| AbliteratedLLM Chat 預設與靜態模型表 | `028995f4d2` #8747 | `d0926b47c7` |
+| Responses 終端快照以後續工具工作推斷訊息階段 | `62ffebbe90` #8586 | `d0926b47c7` |

@@ -34,6 +34,8 @@ PR 追蹤（2026-11-03；fork 基準 `13e0f0e453fb`）：以 `reviewed_pr_closed
 
 獨立修正（2026-11-05；fork 基準 `688b04a0e3a0`）：`d9e0c057881` 的 additional_tools／回放權限隔離已逐檔適配，判定見 `docs/fork/DECISIONS.md`、`UPSTREAM.md` 同日節。當時其餘 defer 項保留，integrated／reviewed 水位不變。
 
+2027-01-02，說明網站將 `js-yaml` 從 4.3.2 修補至 4.3.3，處理 [GHSA-2xrw-5p2q-h55j](https://github.com/advisories/GHSA-2xrw-5p2q-h55j)。僅更新 `docs-site/bun.lock` 中這一項套件，保留原本的相容範圍。
+
 ## 近期：可以直接動手
 
 GUI 負載回歸已連過三輪。安裝程式別名問題的重現條件移至中期，詳見 [REVIEW.md](REVIEW.md)。

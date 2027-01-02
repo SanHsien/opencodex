@@ -1237,3 +1237,8 @@ Codex（gpt-6.1-sol，唯讀）覆核 ensure 並行修正與「只有 ctime 變�
 
 - `976b5e62fe` 修補 [GHSA-2xrw-5p2q-h55j](https://github.com/advisories/GHSA-2xrw-5p2q-h55j)。比對 npm 發布的套件與 SHA-512，確認 `docs-site/bun.lock` 只有 `js-yaml` 從 4.3.2 改為 4.3.3。
 - 從說明網站安裝鎖定版本，確認相依套件實際載入 4.3.3 並解析 YAML。Astro 成功建置 171 頁。Windows 開發檢查通過，44 項測試通過，13 份文件連結有效。
+
+## 2027-01-02 Windows CI 後續驗證
+
+- `3307f7f956` 修正 GUI 工具使用的 `ws`，原有四項警示已排除。根目錄、GUI 和文件站的 Bun 稽核均未發現警示，GUI 兩種模式建置通過。
+- 保留套件版本範圍。逐一比對 npm 發布檔的 SHA-512，使用既有鎖檔安裝後執行 Windows 開發檢查，結果通過。
